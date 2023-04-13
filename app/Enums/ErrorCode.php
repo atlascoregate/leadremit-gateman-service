@@ -1,0 +1,14 @@
+<?php
+
+namespace App\Enums;
+
+class ErrorCode
+{
+
+    const INPUT_VALIDATION           = "INPUT_VALIDATION_ERROR";
+    const NON_UNIQUE_REFERENCE       = "REFERENCE_NOT_UNIQUE_ERROR";
+    const UNDOCUMENTED_ERROR         = "UNDOCUMENTED_ERROR";
+    const TRANSACTION_NOT_FOUND      = "TRANSACTION_NOT_FOUND";
+    const TRANSACTION_STATUS_CHANGED = "TRANSACTION_STATUS_CHANGED";
+    const CHARGE_ERROR               = "CHARGE_ERROR";
+}
