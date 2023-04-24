@@ -16,9 +16,12 @@ trait HttpResponseTrait
     {
         $body = [
             'status'  => true,
-            'message' => $message,
-            'data'    => $data,
+            'message' => $message
         ];
+
+        if (!empty($data)) {
+            $body = array_merge($body, ['data' => $data]);
+        };
 
         return response()->json($body);
     }

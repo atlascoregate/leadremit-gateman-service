@@ -26,6 +26,13 @@ class TransactionResource extends JsonResource
             'reference' => $this->merchant_reference,
             'requires_confirmation' => false,
             'provider' => $this->provider,
+            'card'     => [
+                'bin'   => $this->bin,
+                'last4' => $this->last4,
+                'expiry_month' => $this->expiry_month,
+                'expiry_year' => $this->expiry_year,
+                'authorization_token' => $this->authorization_token
+            ],
             'metadata' => (object) json_decode($this->metadata),
             'created' => $this->created_at
         ];

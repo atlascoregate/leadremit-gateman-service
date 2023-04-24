@@ -28,6 +28,8 @@ class TransactionFactory extends Factory
             'merchant_reference' => md5(uniqid() . time()),
             'bin' => fake()->numberBetween(100000, 999999),
             'last4' => fake()->numberBetween(1000, 9999),
+            'expiry_month' => fake()->numberBetween(1, 12),
+            'expiry_year' => fake()->numberBetween(30, 99),
             'metadata' => json_encode([]),
             'local_metadata' => json_encode([]),
             'provider' => TransactionProvider::UBA,

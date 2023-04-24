@@ -22,19 +22,19 @@ class TransactionStatus
     {
         switch ($status) {
             case self::INITIATED:
-                return 'INITIATED';
+                return  'initiated';
                 break;
             case self::PROCESSING:
-                return 'PROCESSING';
+                return 'processing';
                 break;
             case self::SUCCESS:
-                return 'SUCCESS';
+                return 'success';
                 break;
             case self::FAILED:
-                return 'FAILED';
+                return 'failed';
                 break;
             case self::ABANDONED:
-                return 'ABANDONED';
+                return 'abandoned';
                 break;
 
             default:

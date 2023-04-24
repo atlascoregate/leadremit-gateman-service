@@ -59,128 +59,20 @@ class UbaGateway implements CollectionInterface
         $validated = $request->validated();
 
         return Transaction::create([
-            'amount' => $this->toSmallestUnit(CurrencyType::NIGERIA, $validated['amount']),
-            'reference' => $this->genUniqRef(),
-            'merchant_uuid' => $validated['merchant_uuid'],
+            'amount'             => $this->toSmallestUnit(CurrencyType::NIGERIA, $validated['amount']),
+            'reference'          => $this->genUniqRef(),
+            'merchant_uuid'      => $validated['merchant_uuid'],
             'merchant_reference' => $validated['reference'],
-            'bin' => $this->extractCardBin($validated['pan']),
-            'last4' => $this->extractlast4($validated['pan']),
-            'metadata' => $validated['metadata'],
-            'provider' => TransactionProvider::UBA,
-            'transaction_type' => TransactionType::CARD,
-            'status' => TransactionStatus::INITIATED
+            'bin'                => $this->extractCardBin($validated['pan']),
+            'last4'              => $this->extractlast4($validated['pan']),
+            'metadata'           => $validated['metadata'],
+            'expiry_month'       => $validated['expiry_month'],
+            'expiry_year'        => $validated['expiry_year'],
+            'provider'           => TransactionProvider::UBA,
+            'transaction_type'   => TransactionType::CARD,
+            'status'             => TransactionStatus::INITIATED
         ]);
     }
-
-    // public function charge(array $payload, Transaction $transaction): array
-    // {
-    //     $charge = $this->repository->charge($payload);
-
-    //     $default_response_message = "An error occurred while charging card";
-    //     $response_message = $default_response_message;
-
-    //     if (($charge->response ?? null)->response_code) {
-
-    //         $response_code = $charge->response->response_code;
-
-    //         if (in_array($response_code, UbaConstants::charge_success_response_codes())) {
-
-    //             if ($response_code === UbaConstants::SUCCESSFUL) {
-
-    //                 $this->handleSuccessfulCase($transaction);
-
-    //                 return $this->chargeResponse(true, "Charge successful", false);
-    //             } elseif ($response_code === UbaConstants::REQUIRES_CONFIRMATION) {
-
-    //                 $this->handleConfirmationRequiredCase($charge->response, $transaction);
-
-    //                 return $this->chargeResponse(true, $charge->response->response_message, true);
-    //             } else {
-
-    //                 $response_message = $charge->response->response_message;
-
-    //                 $this->handleFailureCase($response_message, $transaction);
-
-    //                 return $this->chargeResponse(false, $response_message, false);
-    //             }
-    //         }
-    //     } elseif (($charge->error ?? null)->message) {
-
-    //         $response_message = $charge->error->message[0];
-
-    //         $this->handleFailureCase($response_message, $transaction);
-    //     } else {
-
-    //         $this->handleFailureCase($default_response_message, $transaction);
-    //     }
-
-    //     return $this->chargeResponse(false, $response_message, false);
-    // }
-
-
-    // public function charge(array $payload, Transaction $transaction): array
-    // {
-    //     // Declare default error when response case is unhandled
-    //     $status = false;
-    //     $response_message = "An error occured while charging card";
-    //     $requires_confirmation = false;
-
-    //     // RPC call to charge card 
-    //     $charge = $this->repository->charge($payload);
-
-    //     if (isset($charge->response) && isset($charge->response->response_code)) {
-
-    //         if (in_array($charge->response->response_code, UbaConstants::charge_success_response_codes())) {
-
-    //             switch ($charge->response->response_code) {
-    //                 case UbaConstants::SUCCESSFUL:
-
-    //                     $status = true;
-    //                     $response_message = "Charge successful";
-
-    //                     $this->handleSuccessfulCase($transaction);
-
-    //                     break;
-    //                 case UbaConstants::REQUIRES_CONFIRMATION:
-
-    //                     $status = true;
-    //                     $response_message = $charge->response->response_message;
-    //                     $requires_confirmation = true;
-
-    //                     $this->handleConfirmationRequiredCase($charge->response, $transaction);
-    //                     break;
-    //             }
-    //         } else {
-
-    //             $status = false;
-    //             $response_message = $charge->response->response_message;
-    //             $requires_confirmation = false;
-
-    //             $this->handleFailureCase($response_message, $transaction);
-    //         }
-    //     } else {
-
-    //         // probably encountered an error from UBA, lets check for error key 
-
-    //         if (isset($charge->error)) {
-
-    //             $status = false;
-    //             $response_message = $charge->error->message[0];
-
-    //             $this->handleFailureCase($response_message, $transaction);
-    //         }
-
-    //         // situation critical, send help!
-
-    //     }
-
-    //     return [
-    //         'status' => $status,
-    //         'response_message' => $response_message,
-    //         'requires_confirmation' => $requires_confirmation
-    //     ];
-    // }
-
 
     public function charge(array $payload, Transaction $transaction): array
     {
@@ -203,7 +95,7 @@ class UbaGateway implements CollectionInterface
                     case UbaConstants::SUCCESSFUL:
                         $status = true;
                         $response_message = "Charge successful";
-                        $this->handleSuccessfulCase($transaction);
+                        $this->handleSuccessfulCase($charge, $transaction);
                         break;
 
                     case UbaConstants::REQUIRES_CONFIRMATION:
@@ -224,9 +116,9 @@ class UbaGateway implements CollectionInterface
         } else {
 
             // Handle error message from UBA
-            if (isset($charge->error) && isset($charge->error->message)) {
+            if (isset($charge->error) && isset($charge->error->messages)) {
                 $status = false;
-                $response_message = $charge->error->message[0];
+                $response_message = $charge->error->messages[0];
                 $this->handleFailureCase($response_message, $transaction);
             }
         }
@@ -246,42 +138,42 @@ class UbaGateway implements CollectionInterface
     {
         // Declare default error when response case is unhandled
         $status = false;
-        $response_message = "An error occured while confirming transaction";
+        $response_message = "An error occured while confirming card charge";
 
         $payload = [
             "transaction_number" => (int) $transaction->identifier_ref,
             "OTP" => $token,
         ];
 
-        $confiirm = $this->repository->validate($payload);
+        $confirm = $this->repository->validate($payload);
 
-        if (isset($confiirm->response) && isset($confiirm->response->response_code)) {
+        if (isset($confirm->response) && isset($confirm->response->response_code)) {
 
 
-            switch ($confiirm->response->response_code) {
+            switch ($confirm->response->response_code) {
                 case UbaConstants::SUCCESSFUL:
 
                     $status = true;
                     $response_message = "Confirmation successful";
 
-                    $this->handleSuccessfulCase($transaction);
+                    $this->handleSuccessfulCase($confirm, $transaction);
 
                     break;
 
 
                 default:
                     $status = false;
-                    $response_message = $confiirm->response->response_message;;
+                    $response_message = $confirm->response->response_message;;
                     break;
             }
         } else {
 
             // probably encountered an error from UBA, lets check for error key 
 
-            if (isset($confiirm->error)) {
+            if (isset($confirm->error) && isset($confirm->error->messages)) {
 
                 $status = false;
-                $response_message = $confiirm->error->message[0];
+                $response_message = $confirm->error->messages[0];
             }
         }
 
@@ -311,12 +203,20 @@ class UbaGateway implements CollectionInterface
      * 
      * When response is successful
      * 
+     * @param $gateway_response
      * @param Transaction $transaction
      * 
      * @return void
      */
-    private function handleSuccessfulCase(Transaction $transaction): void
+    private function handleSuccessfulCase($gateway_response, Transaction $transaction): void
     {
+
+        
+        if (isset($gateway_response->response) && isset($gateway_response->response->card_token)) {
+            
+            $transaction->authorization_token = $gateway_response->response->card_token;
+        }
+
         $transaction->status = TransactionStatus::SUCCESS;
         $transaction->save();
     }

@@ -22,6 +22,8 @@ return new class extends Migration
             $table->string('merchant_reference')->index()->comment("Reference provided by the client/merchant");
             $table->string('bin');
             $table->string('last4');
+            $table->string('expiry_month');
+            $table->string('expiry_year');
             $table->string('authorization_token')->nullable()->comment("This card can be charged in the future by using this token");
             $table->json('metadata');
             $table->json('local_metadata')->nullable()->comment("To store extra information particular a transaction type");

@@ -21,6 +21,6 @@ class QueryController extends Controller
     {
         $transaction = Transaction::getMerchantTransaction($merchant_uuid, $merchant_tranx_reference);
 
-        return $this->ok(ResponseStatus::SUCCESS, "Transaction query", new TransactionResource($transaction));
+        return $this->ok(ResponseStatus::SUCCESS, new TransactionResource($transaction));
     }
 }

@@ -22,14 +22,15 @@ class ConfirmationController extends Controller
 
         $confirmed = $providerClass->confirm($request->token, $transaction);
 
-        dd($confirmed);
+        !$confirmed['status'] &&
+            __error($confirmed['response_message'], ErrorCode::CHARGE_CONFIRMATION_ERROR, 400);
 
-        return $this->ok(ResponseStatus::SUCCESS, "Successful my ass");
+        return $this->ok($confirmed['response_message']);
     }
 
     private function ensureTransactionProcessing($status)
     {
         TransactionStatus::PROCESSING === $status ?
-            true : __error("Cannot confirm transaction", ErrorCode::TRANSACTION_STATUS_CHANGED, 400);
+            true : __error("Unable to confirm transaction", ErrorCode::TRANSACTION_STATUS_CHANGED, 400);
     }
 }

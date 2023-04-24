@@ -13,9 +13,9 @@ use Laravel\Passport\Client;
 use Laravel\Passport\Passport;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\TestInterface;
+use Tests\ChargeInterface;
 
-class ChargeControllerTest extends TestCase implements TestInterface
+class ChargeControllerTest extends TestCase implements ChargeInterface
 {
     use RefreshDatabase, HashTrait;
 
@@ -38,9 +38,10 @@ class ChargeControllerTest extends TestCase implements TestInterface
         $amount_unit         = 100000;
         $merchant_uuid       = fake()->uuid();
         $provider_identifier = Str::random(10);
+        
 
         Http::fake([
-            'onuscards.ubagroup.com/*' => Http::response([
+            'onuscards.ubagroup.com/api/charge' => Http::response([
                 "response"                       => [
                     "response_code"              => "V0",
                     "response_message"           => "Press the white button on your UBA token and type the transaction code generated",
@@ -111,7 +112,7 @@ class ChargeControllerTest extends TestCase implements TestInterface
         $gateway_failure_message = "Error occured while processing your request";
 
         Http::fake([
-            'onuscards.ubagroup.com/*' => Http::response([
+            'onuscards.ubagroup.com/api/charge' => Http::response([
                 "response"                       => [
                     "response_code"              => "XX",
                     "response_message"           => $gateway_failure_message,
