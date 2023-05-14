@@ -1,10 +1,9 @@
 <?php
 
-namespace App\Http\Controllers\Api;
+namespace App\Http\Controllers\Api\Dcr;
 
 use App\Enums\ErrorCode;
 use App\Models\Transaction;
-use App\Enums\ResponseStatus;
 use App\Enums\TransactionStatus;
 use App\Factory\ProviderFactory;
 use App\Http\Controllers\Controller;
@@ -18,7 +17,7 @@ class ConfirmationController extends Controller
 
         $this->ensureTransactionProcessing($transaction->status);
 
-        $providerClass = ProviderFactory::createProvider($transaction->provider);
+        $providerClass = ProviderFactory::createProvider($transaction->provider_cbn_code);
 
         $confirmed = $providerClass->confirm($request->token, $transaction);
 

@@ -1,7 +1,7 @@
 <?php 
 namespace App\Interface;
 
-interface CardApiInterface {
+interface DcrRepositoryInterface {
 
     /**
      * Charge a card

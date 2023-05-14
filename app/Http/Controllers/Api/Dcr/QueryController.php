@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Api;
+namespace App\Http\Controllers\Api\Dcr;
 
 use App\Enums\ResponseStatus;
 use App\Http\Controllers\Controller;

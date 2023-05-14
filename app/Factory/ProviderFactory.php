@@ -1,23 +1,31 @@
-<?php 
+<?php
+
 namespace App\Factory;
 
-use App\ThirdParty\Collection\Uba\UbaGateway;
-use App\ThirdParty\Collection\Uba\UbaRepository;
+use App\Enums\ErrorCode;
+use App\Enums\DcrProviderBankMap;
+use App\ThirdParty\Banks\Gtb\GtbGateway;
+use App\ThirdParty\Banks\Uba\UbaGateway;
+use App\ThirdParty\Banks\Gtb\GtbRepository;
+use App\ThirdParty\Banks\Uba\UbaRepository;
 
 class ProviderFactory
 {
-    public static function createProvider($providerName = null)
+    /**
+     * Dynamically creates a new class
+     * 
+     * @param string $cbnCode CBN bank code
+     * 
+     * @return PaymentGateway The payment gateway provider instance.
+     * @throws CustomException If an un implementented bank CBN code is provided.
+     */
+    public static function createProvider($cbnCode)
     {
-        return new UbaGateway(new UbaRepository);
-
-        
-        // switch ($gatewayName) {
-        //     case Integration::PAYSTACK:
-        //         return new PaystackGateway();
-        //     case Integration::FLUTTERWAVE:
-        //         return new FlutterwaveGateway();
-        //     default:
-        //         throw new InvalidArgumentException("Invalid gateway name: $gatewayName");
-        // }
+        return match ($cbnCode) {
+            DcrProviderBankMap::UBA => new UbaGateway(new UbaRepository),
+            DcrProviderBankMap::GTB => new GtbGateway(new GtbRepository),
+                ## Register more providers here
+            default => __error("No implementation for service", ErrorCode::NO_IMPLEMENTATION, 400)
+        };
     }
 }

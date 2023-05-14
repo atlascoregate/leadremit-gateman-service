@@ -35,10 +35,11 @@ class ChargeCardRequest extends FormRequest
     {
         return [
             'merchant_uuid' => ['required', 'uuid'],
+            'reference'     => ['required', 'string', 'min:10', 'max:60'],
             'amount'        => ['required', 'numeric', 'gt:0'],
-            'reference'     => ['required', 'string'],
+            'cbn_code'      => ['required', 'string'],
             'pan'           => ['required', 'numeric'],
-            'narration'     => ['required'],
+            'narration'     => ['required', 'string'],
             'cvv'           => ['required', 'numeric'],
             'expiry_month'  => ['required'],
             'expiry_year'   => ['required'],

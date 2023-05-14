@@ -22,7 +22,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        $uba_config = config('gateman.uba');
+        $uba_config = config('dcr.uba');
 
         Http::macro('uba', function () use ($uba_config) {
             return Http::withHeaders([
