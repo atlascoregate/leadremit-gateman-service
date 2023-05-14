@@ -1,27 +1,23 @@
 <?php
 
-namespace App\ThirdParty\Collection\Uba;
+namespace App\ThirdParty\Banks\Uba;
 
 use App\Traits\HashTrait;
+use App\Enums\DcrProvider;
 use App\Traits\MoneyTrait;
 use App\Enums\CurrencyType;
+use App\Enums\DcrProviderBankMap;
 use App\Models\Transaction;
 use App\Enums\TransactionType;
 use App\Enums\TransactionStatus;
+use App\Enums\TransactionChannel;
 use App\Enums\TransactionProvider;
-use App\Interface\CollectionInterface;
+use App\Interface\DcrGatewayInterface;
 use App\Http\Requests\ChargeCardRequest;
-use App\Traits\CollectionTrait;
 
-class UbaGateway implements CollectionInterface
+class UbaGateway implements DcrGatewayInterface
 {
-    use MoneyTrait, HashTrait, CollectionTrait;
-
-
-    public function __construct(
-        protected UbaRepository $repository
-    ) {
-    }
+    use MoneyTrait, HashTrait;
 
     /**
      * The MCC code is used by banks and financial institutions to monitor 
@@ -31,50 +27,21 @@ class UbaGateway implements CollectionInterface
      */
     protected $merchant_category_code = "5133";
 
-    public function chargePayload(ChargeCardRequest $request): array
-    {
-        $validated = $request->validated();
-
-        return [
-            "currency"      => CurrencyType::NIGERIA,
-            "amount"        => $this->toSmallestUnit(CurrencyType::NIGERIA, $validated['amount']),
-            "reference"     => $this->genUniqRef(),
-            "narration"     => $validated['narration'] ?? "UBA card Charge attempt",
-            "mcc"           => $this->merchant_category_code,
-            "metadata"      => $this->formatMetaData($validated['metadata']),
-            "card"          => [
-                "number"    => $validated['pan'],
-                "expiry"    => [
-                    "month" => $validated['expiry_month'],
-                    "year"  =>  $validated['expiry_year']
-                ],
-                "cvc"       => $validated['cvv']
-            ]
-        ];
+    public function __construct(
+        protected UbaRepository $repository
+    ) {
     }
 
-
-    public function saveTransaction(ChargeCardRequest $request): Transaction
+    /**
+     * Return the name of the current provider
+     * @return string
+     */
+    public function getProviderName(): string
     {
-        $validated = $request->validated();
-
-        return Transaction::create([
-            'amount'             => $this->toSmallestUnit(CurrencyType::NIGERIA, $validated['amount']),
-            'reference'          => $this->genUniqRef(),
-            'merchant_uuid'      => $validated['merchant_uuid'],
-            'merchant_reference' => $validated['reference'],
-            'bin'                => $this->extractCardBin($validated['pan']),
-            'last4'              => $this->extractlast4($validated['pan']),
-            'metadata'           => $validated['metadata'],
-            'expiry_month'       => $validated['expiry_month'],
-            'expiry_year'        => $validated['expiry_year'],
-            'provider'           => TransactionProvider::UBA,
-            'transaction_type'   => TransactionType::CARD,
-            'status'             => TransactionStatus::INITIATED
-        ]);
+        return DcrProvider::UBA;
     }
 
-    public function charge(array $payload, Transaction $transaction): array
+    public function charge(Transaction $transaction): array
     {
         // Set default values
         $status = false;
@@ -82,7 +49,7 @@ class UbaGateway implements CollectionInterface
         $requires_confirmation = false;
 
         // Make RPC call to charge card
-        $charge = $this->repository->charge($payload);
+        $charge = $this->repository->charge($this->getChargePayload($transaction));
 
         // Check if the response contains the necessary response code
         if (isset($charge->response) && isset($charge->response->response_code)) {
@@ -123,16 +90,13 @@ class UbaGateway implements CollectionInterface
             }
         }
 
-        // Return response data
+        // Return response data with specific format
         return [
             'status' => $status,
             'response_message' => $response_message,
             'requires_confirmation' => $requires_confirmation
         ];
     }
-
-
-
 
     public function confirm(mixed $token, Transaction $transaction): array
     {
@@ -183,6 +147,70 @@ class UbaGateway implements CollectionInterface
         ];
     }
 
+    public function refund(Transaction $transaction)
+    {
+        $request = request();
+
+        $amount   = $this->toSmallestUnit(CurrencyType::NIGERIA, $request->amount);
+        $metadata = $request->metadata;
+
+        # create refund transaction
+        $refund_transaction =  Transaction::create([
+            'amount'             => $amount,
+            'reference'          => $this->genUniqRef(),
+            'merchant_uuid'      => $transaction->merchant_uuid,
+            'merchant_reference' => $transaction->reference,
+            'bin'                => null,
+            'last4'              => null,
+            'metadata'           => $metadata,
+            'expiry_month'       => null,
+            'expiry_year'        => null,
+            'provider'           => DcrProvider::UBA,
+            'provider_cbn_code'  => DcrProviderBankMap::UBA,
+            'type'               => TransactionType::REFUND,
+            'channel'            => TransactionChannel::CARD,
+            'status'             => TransactionStatus::INITIATED,
+            'narration'          => null
+        ]);
+
+        $payload = [
+            "transaction_number" => (int) $transaction->identifier_ref,
+            "amount"             => $amount,
+            "reference"          => $refund_transaction->reference,
+            "metadata"           => json_decode($metadata)
+        ];
+
+        $refund = $this->repository->refund($payload);
+
+        // {#1359 // app/ThirdParty/Banks/Uba/UbaGateway.php:185
+        //   +"response": {#1316
+        //     +"response_code": "00"
+        //     +"response_message": "Approved"
+        //     +"reference": "10be9389ae0eddfe664fcb4356a76933"
+        //     +"retrieval_reference_number": "UNAVAILABLE."
+        //     +"transaction_number": 49758
+        //     +"amount": -25000
+        //     +"metadata": {#1320
+        //       +"reason": "Out of stock"
+        //     }
+        //     +"card_token": "TK_3pj75v44na0ms1jsdxcg2wv67dw"
+        //     +"refunding": {#1347
+        //       +"response_code": "00"
+        //       +"response_message": "Approved"
+        //       +"reference": "4686c965ddb117044f690305381c0468"
+        //       +"retrieval_reference_number": "UNAVAILABLE."
+        //       +"transaction_number": 49757
+        //       +"amount": 40000
+        //       +"metadata": {#1372}
+        //       +"card_token": "TK_3pj75v44na0ms1jsdxcg2wv67dw"
+        //     }
+        //   }
+        // }
+
+        dd($refund);
+        dd($payload);
+    }
+
     /**
      * When confirmation is required
      * 
@@ -195,6 +223,7 @@ class UbaGateway implements CollectionInterface
     {
         $transaction->identifier_ref = $charge_response->transaction_number;
         $transaction->status = TransactionStatus::PROCESSING;
+        $transaction->requires_confirmation = true;
         $transaction->save();
     }
 
@@ -211,9 +240,8 @@ class UbaGateway implements CollectionInterface
     private function handleSuccessfulCase($gateway_response, Transaction $transaction): void
     {
 
-        
         if (isset($gateway_response->response) && isset($gateway_response->response->card_token)) {
-            
+
             $transaction->authorization_token = $gateway_response->response->card_token;
         }
 
@@ -240,5 +268,27 @@ class UbaGateway implements CollectionInterface
     {
         return strlen($metadata) < 4 ?
             (object) json_decode($metadata) : json_decode($metadata);
+    }
+
+    private function getChargePayload(Transaction $transaction): array
+    {
+        $request = request();
+
+        return [
+            "currency"      => CurrencyType::NIGERIA,
+            "amount"        => $this->toSmallestUnit(CurrencyType::NIGERIA, $request->amount),
+            "reference"     => $transaction->reference,
+            "narration"     => $request->narration ?? "UBA card Charge attempt",
+            "mcc"           => $this->merchant_category_code,
+            "metadata"      => $this->formatMetaData($request->metadata),
+            "card"          => [
+                "number"    => $request->pan,
+                "expiry"    => [
+                    "month" => $request->expiry_month,
+                    "year"  =>  $request->expiry_year
+                ],
+                "cvc"       => $request->cvv
+            ]
+        ];
     }
 }

@@ -2,9 +2,10 @@
 
 namespace Database\Factories;
 
-use App\Enums\TransactionProvider;
-use App\Enums\TransactionStatus;
 use App\Enums\TransactionType;
+use App\Enums\TransactionStatus;
+use App\Enums\TransactionChannel;
+use App\Enums\TransactionProvider;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -33,7 +34,9 @@ class TransactionFactory extends Factory
             'metadata' => json_encode([]),
             'local_metadata' => json_encode([]),
             'provider' => TransactionProvider::UBA,
-            'transaction_type' => TransactionType::CARD,
+            'provider_cbn_code' => fake()->numberBetween(100, 999),
+            'type' => TransactionType::COLLECTION,
+            'channel' => TransactionChannel::CARD,
             'requires_confirmation' => false,
             'error_message' => ''
         ];

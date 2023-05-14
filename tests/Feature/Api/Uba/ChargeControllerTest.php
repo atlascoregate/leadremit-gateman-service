@@ -59,6 +59,7 @@ class ChargeControllerTest extends TestCase implements ChargeInterface
 
         $payload = [
             "merchant_uuid" => $merchant_uuid,
+            "cbn_code"      => "033",
             "reference"     => $merchant_reference,
             "amount"        => $amount_base,
             "pan"           => "5178681000000002",
@@ -98,8 +99,6 @@ class ChargeControllerTest extends TestCase implements ChargeInterface
     public function test_can_handle_failure_scenerio_gracefully()
     {
 
-
-
         Passport::actingAsClient(
             Client::factory()->create(),
             ['api_only']
@@ -129,6 +128,7 @@ class ChargeControllerTest extends TestCase implements ChargeInterface
 
         $payload = [
             "merchant_uuid" => $merchant_uuid,
+            "cbn_code"      => "033",
             "reference"     => $merchant_reference,
             "amount"        => $amount_base,
             "pan"           => "5178681000000002",

@@ -1,16 +1,16 @@
 <?php
 
-namespace App\ThirdParty\Collection\Uba;
+namespace App\ThirdParty\Banks\Uba;
 
 
 use App\Events\RpcCall;
-use App\Interface\CardApiInterface;
 use Illuminate\Support\Facades\Http;
+use App\Interface\DcrRepositoryInterface;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\ConnectionException;
 
 
-class UbaRepository implements CardApiInterface
+class UbaRepository implements DcrRepositoryInterface
 {
 
     const CHARGE = '/charge';
@@ -34,49 +34,30 @@ class UbaRepository implements CardApiInterface
 
     public function query($reference)
     {
-        $ref = $this->getRequest(str_replace(':reference', $reference, self::QUERY));
-
-        dd($ref);
+        return $this->getRequest(str_replace(':reference', $reference, self::QUERY));
     }
 
-    public function refund()
+    public function refund($payload)
     {
+        return $this->postRequest(self::REFUND, $payload);
 
-        $payload = [
-            "transaction_number" => 48119,
-            "amount" => 300000,
-            "reference" => "refund_sajibade_to_derin",
-            "metadata" => [
-                "reason" => "Out of stock"
-            ]
-        ];
-
-        $resp = $this->postRequest(self::REFUND, $payload);
-
-        dd($resp);
     }
 
     public function postRequest($url, $data)
     {
         $response = Http::uba()->post($url, $data);
 
-        $body = $response->body();
-
         event(new RpcCall(get_class($this), $url, 'POST', $response->json(), $data));
 
-        return json_decode($body);
+        return json_decode($response->body());
     }
 
     public function getRequest($url)
     {
-        $response = Http::uba()->retry(3, 100, function (\Exception $exception, PendingRequest $request) {
-            return $exception instanceof ConnectionException;
-        })->get($url);
-
-        $body = $response->body();
+        $response = Http::uba()->get($url);
 
         event(new RpcCall(get_class($this), $url, 'GET', $response->json(), []));
 
-        return json_decode($body);
+        return json_decode($response->body());
     }
 }

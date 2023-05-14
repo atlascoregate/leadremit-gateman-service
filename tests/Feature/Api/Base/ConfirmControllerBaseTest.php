@@ -11,7 +11,7 @@ use Laravel\Passport\Passport;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
-class ConfirmControllerTest extends TestCase
+class ConfirmControllerBaseTest extends TestCase
 {
     use RefreshDatabase, HashTrait;
 

@@ -11,7 +11,7 @@ use Laravel\Passport\Passport;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
-class ChargeControllerTest extends TestCase
+class ChargeControllerBaseTest extends TestCase
 {
     use RefreshDatabase, HashTrait;
 
@@ -40,6 +40,7 @@ class ChargeControllerTest extends TestCase
 
         $payload = [
             "merchant_uuid" => $merchant_uuid,
+            "cbn_code"      => "033",
             "reference"     => $merchant_reference,
             "amount"        => $amount_base,
             "pan"           => "5178681000000002",
@@ -72,6 +73,7 @@ class ChargeControllerTest extends TestCase
 
         $valid_request_payload = [
                 "merchant_uuid" => fake()->uuid(),
+                "cbn_code"      => "033",
                 "reference"     => md5(uniqid() . time()),
                 "amount"        => 1000,
                 "pan"           => "5178681000000002",
