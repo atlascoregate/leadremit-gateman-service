@@ -2,21 +2,24 @@
 
 namespace App\Http\Controllers\Api\Dcr;
 
+use App\Models\Refund;
 use App\Enums\ErrorCode;
 use App\Traits\MoneyTrait;
 use App\Enums\CurrencyType;
 use App\Models\Transaction;
+use App\Enums\ResponseStatus;
+use App\Traits\DcrHelperTrait;
 use App\Enums\TransactionStatus;
+use App\Enums\TransactionType;
 use App\Factory\ProviderFactory;
 use Illuminate\Http\JsonResponse;
 use App\Exceptions\CustomException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\RefundChargeRequest;
-use App\Models\Refund;
 
 class RefundController extends Controller
 {
-    use MoneyTrait;
+    use MoneyTrait, DcrHelperTrait;
     /**
      * Refunds a transaction
      * 
@@ -26,7 +29,12 @@ class RefundController extends Controller
      */
     public function __invoke(RefundChargeRequest $request): JsonResponse
     {
-        $transaction = Transaction::getMerchantTransaction($request->merchant_uuid, $request->reference);
+
+        $transaction = Transaction::getMerchantTransaction($request->merchant_uuid, $request->tranx_reference);
+
+        $this->enforceUniqueReference();
+
+        $this->ensureNoRefundOfRefund($transaction);
 
         $this->ensureTransactionWasSuccessful($transaction);
 
@@ -34,13 +42,64 @@ class RefundController extends Controller
 
         $providerClass = ProviderFactory::createProvider($transaction->provider_cbn_code);
 
-        $refunded = $providerClass->refund($transaction);
+        $refundResponse = $providerClass->refund($transaction);
 
-        dd($refunded);
-
+        return $this->handleRefundResponse($refundResponse, $transaction);
     }
 
+    /**
+     * Handle response from a refund
+     * 
+     * @param array $refundResponse The response from a refund request
+     * @param Transaction $transaction The parent transaction
+     * 
+     * @return JsonResponse
+     */
+    private function handleRefundResponse(array $refundResponse, Transaction $transaction): JsonResponse
+    {
 
+        !$refundResponse['status']
+            && __error($refundResponse['response_message'], ErrorCode::CHARGE_ERROR, 400);
+
+        $client_response = [
+            'status'             => ResponseStatus::SUCCESS,
+            'message'            => $refundResponse['response_message'],
+            'reference'          => $refundResponse['refund_transaction']['merchant_reference'],
+            'amount'             =>  -$this->toNgBaseAmt($refundResponse['refund_transaction']['amount']),
+            'metadata'           => json_decode($refundResponse['refund_transaction']['metadata']),
+            'parent_transaction' => [
+                'status'         => TransactionStatus::getTextValue($transaction->status),
+                'reference'      => $transaction->merchant_reference,
+                'amount'         => $this->toNgBaseAmt($transaction->amount),
+                'metadata'       => json_decode($transaction->metadata)
+            ]
+        ];
+
+        return $this->ok('Charge Attempted', $client_response);
+    }
+
+    /**
+     * Check to prevent attempting a refund on a local refund transaction
+     * 
+     * @param Transaction $transaction
+     * 
+     * @return void
+     * @throws CustomException
+     */
+    private function ensureNoRefundOfRefund(Transaction $transaction)
+    {
+        ($transaction->type === TransactionType::REFUND)
+            && __error("No refund of refund", ErrorCode::REFUND_OF_REFUND, 400);
+    }
+
+    /**
+     * Check to ensure parent transaction was successful before attempting a refund
+     * 
+     * @param Transaction $transaction
+     * 
+     * @return void
+     * @throws CustomException
+     */
     private function ensureTransactionWasSuccessful(Transaction $transaction): void
     {
         ($transaction->status !== TransactionStatus::SUCCESS)
@@ -48,6 +107,7 @@ class RefundController extends Controller
     }
 
     /**
+     *   Check to validate the amount to be refunded against previous redunds
      * 
      * @param Transaction $transaction
      * 
@@ -56,9 +116,9 @@ class RefundController extends Controller
      */
     private function validateRefundAmount(Transaction $transaction): void
     {
-        
+
         $total_prevous_refund = Refund::getTotalRefund($transaction->merchant_uuid, $transaction->merchant_reference);
-        
+
         $maximum_refundable = $transaction->amount - $total_prevous_refund;
 
         $request_amount = $this->toSmallestUnit(CurrencyType::NIGERIA, request()->amount);

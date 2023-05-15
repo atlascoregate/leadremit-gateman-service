@@ -2,18 +2,17 @@
 
 namespace App\ThirdParty\Banks\Uba;
 
+use App\Models\Refund;
 use App\Traits\HashTrait;
 use App\Enums\DcrProvider;
 use App\Traits\MoneyTrait;
 use App\Enums\CurrencyType;
-use App\Enums\DcrProviderBankMap;
 use App\Models\Transaction;
 use App\Enums\TransactionType;
 use App\Enums\TransactionStatus;
+use App\Enums\DcrProviderBankMap;
 use App\Enums\TransactionChannel;
-use App\Enums\TransactionProvider;
 use App\Interface\DcrGatewayInterface;
-use App\Http\Requests\ChargeCardRequest;
 
 class UbaGateway implements DcrGatewayInterface
 {
@@ -62,7 +61,7 @@ class UbaGateway implements DcrGatewayInterface
                     case UbaConstants::SUCCESSFUL:
                         $status = true;
                         $response_message = "Charge successful";
-                        $this->handleSuccessfulCase($charge, $transaction);
+                        $this->handleSuccessfulChargeCase($charge, $transaction);
                         break;
 
                     case UbaConstants::REQUIRES_CONFIRMATION:
@@ -74,20 +73,18 @@ class UbaGateway implements DcrGatewayInterface
                         break;
                 }
             } else {
-                // Handle failure case
-                $status = false;
-                $response_message = $charge->response->response_message;
-                $requires_confirmation = false;
-                $this->handleFailureCase($response_message, $transaction);
+
+                $this->handleTransactionFailure($charge->response->response_message, $transaction);
             }
         } else {
 
             // Handle error message from UBA
-            if (isset($charge->error) && isset($charge->error->messages)) {
+            if (isset($charge->error->messages) && is_array($charge->error->messages)) {
                 $status = false;
                 $response_message = $charge->error->messages[0];
-                $this->handleFailureCase($response_message, $transaction);
             }
+
+            $this->handleTransactionFailure($response_message, $transaction);
         }
 
         // Return response data with specific format
@@ -113,14 +110,13 @@ class UbaGateway implements DcrGatewayInterface
 
         if (isset($confirm->response) && isset($confirm->response->response_code)) {
 
-
             switch ($confirm->response->response_code) {
                 case UbaConstants::SUCCESSFUL:
 
                     $status = true;
                     $response_message = "Confirmation successful";
 
-                    $this->handleSuccessfulCase($confirm, $transaction);
+                    $this->handleSuccessfulChargeCase($confirm, $transaction);
 
                     break;
 
@@ -156,7 +152,7 @@ class UbaGateway implements DcrGatewayInterface
 
         # create refund transaction
         $refund_transaction =  Transaction::create([
-            'amount'             => $amount,
+            'amount'             => -$amount, // Note negative amount
             'reference'          => $this->genUniqRef(),
             'merchant_uuid'      => $transaction->merchant_uuid,
             'merchant_reference' => $transaction->reference,
@@ -180,35 +176,61 @@ class UbaGateway implements DcrGatewayInterface
             "metadata"           => json_decode($metadata)
         ];
 
-        $refund = $this->repository->refund($payload);
+        $refund =  $this->repository->refund($payload);
 
-        // {#1359 // app/ThirdParty/Banks/Uba/UbaGateway.php:185
-        //   +"response": {#1316
-        //     +"response_code": "00"
-        //     +"response_message": "Approved"
-        //     +"reference": "10be9389ae0eddfe664fcb4356a76933"
-        //     +"retrieval_reference_number": "UNAVAILABLE."
-        //     +"transaction_number": 49758
-        //     +"amount": -25000
-        //     +"metadata": {#1320
-        //       +"reason": "Out of stock"
-        //     }
-        //     +"card_token": "TK_3pj75v44na0ms1jsdxcg2wv67dw"
-        //     +"refunding": {#1347
-        //       +"response_code": "00"
-        //       +"response_message": "Approved"
-        //       +"reference": "4686c965ddb117044f690305381c0468"
-        //       +"retrieval_reference_number": "UNAVAILABLE."
-        //       +"transaction_number": 49757
-        //       +"amount": 40000
-        //       +"metadata": {#1372}
-        //       +"card_token": "TK_3pj75v44na0ms1jsdxcg2wv67dw"
-        //     }
-        //   }
-        // }
+        return $this->handleRefundResponse($refund, $refund_transaction); // Note refund transaction is passed
+    }
 
-        dd($refund);
-        dd($payload);
+    private function handleRefundResponse($refund, Transaction $transaction): array
+    {
+        #Default error response
+        $status = false;
+        $response_message = "Unable to process refund.";
+
+        if (isset($refund->response->response_code)) {
+
+            if ($refund->response->response_code === UbaConstants::SUCCESSFUL) {
+
+                $status = true;
+                $response_message = "Refund successful";
+                $this->handleSuccessfulRefund($refund->response, $transaction);
+
+            } else {
+
+                $this->handleTransactionFailure($refund->response->response_message, $transaction);
+            }
+
+        } else {
+
+            // Handle error message from UBA
+            if (isset($refund->error->messages) && is_array($refund->error->messages)) {
+                $status = false;
+                $response_message = $refund->error->messages[0];
+            }
+
+            $this->handleTransactionFailure($response_message, $transaction);
+        }
+
+        return [
+            'status' => $status,
+            'response_message' => $response_message,
+            'refund_transaction' => $transaction->toArray()
+        ];
+    }
+
+    private function handleSuccessfulRefund($refundResponse, Transaction $transaction): void
+    {
+        #create new refund for tracking refund transactions for since multiple refunds is possible.
+        Refund::create([
+            'merchant_uuid'         => $transaction->merchant_uuid,
+            'transaction_reference' => $transaction->merchant_reference,
+            'amount'                => abs($transaction->amount) // Positive number only
+        ]);
+
+        #update identifier number 
+        $transaction->status = TransactionStatus::SUCCESS;
+        $transaction->identifier_ref = $refundResponse->transaction_number;
+        $transaction->save();
     }
 
     /**
@@ -237,10 +259,10 @@ class UbaGateway implements DcrGatewayInterface
      * 
      * @return void
      */
-    private function handleSuccessfulCase($gateway_response, Transaction $transaction): void
+    private function handleSuccessfulChargeCase($gateway_response, Transaction $transaction): void
     {
 
-        if (isset($gateway_response->response) && isset($gateway_response->response->card_token)) {
+        if (isset($gateway_response->response->card_token)) {
 
             $transaction->authorization_token = $gateway_response->response->card_token;
         }
@@ -257,7 +279,7 @@ class UbaGateway implements DcrGatewayInterface
      * 
      * @return void
      */
-    private function handleFailureCase($error_message, Transaction $transaction): void
+    private function handleTransactionFailure($error_message, Transaction $transaction): void
     {
         $transaction->status = TransactionStatus::FAILED;
         $transaction->error_message = $error_message;

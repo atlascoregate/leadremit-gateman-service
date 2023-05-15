@@ -2,6 +2,7 @@
 
 namespace App\Traits;
 
+use App\Enums\CurrencyType;
 use App\Exceptions\MoneyException;
 
 /**
@@ -57,5 +58,11 @@ trait MoneyTrait
 
 
         return $unit;
+    }
+
+
+    private function toNgBaseAmt($amout_unit)
+    {
+        return $this->toBaseUnit(CurrencyType::NIGERIA, abs($amout_unit));
     }
 }

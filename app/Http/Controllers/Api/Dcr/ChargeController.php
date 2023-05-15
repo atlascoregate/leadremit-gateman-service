@@ -84,17 +84,4 @@ class ChargeController extends Controller
 
     }
 
-    /**
-     * Checks if the supplied reference is unique
-     * 
-     * @return bool
-     * @throws CustomException
-     */
-    private function enforceUniqueReference()
-    {
-        Transaction::where([
-            ['merchant_reference', request()->reference],
-            ['merchant_uuid', request()->merchant_uuid]
-        ])->exists() && __error("Reference is not unique", ErrorCode::NON_UNIQUE_REFERENCE, 400);
-    }
 }

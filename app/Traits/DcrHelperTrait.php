@@ -2,6 +2,9 @@
 
 namespace App\Traits;
 
+use App\Enums\ErrorCode;
+use App\Models\Transaction;
+
 trait DcrHelperTrait
 {
 
@@ -44,5 +47,19 @@ trait DcrHelperTrait
     public function extractlast4($pan)
     {
         return substr($pan, -4);
+    }
+
+    /**
+     * Checks if the supplied reference is unique
+     * 
+     * @return bool
+     * @throws CustomException
+     */
+    private function enforceUniqueReference()
+    {
+        Transaction::where([
+            ['merchant_reference', request()->reference],
+            ['merchant_uuid', request()->merchant_uuid]
+        ])->exists() && __error("Reference is not unique", ErrorCode::NON_UNIQUE_REFERENCE, 400);
     }
 }

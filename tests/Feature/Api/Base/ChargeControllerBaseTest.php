@@ -138,5 +138,4 @@ class ChargeControllerBaseTest extends TestCase
         ]);
     }
 
-
 }

@@ -15,4 +15,5 @@ class ErrorCode
     const NO_IMPLEMENTATION          = "NO_IMPLEMENTATION";
     const ATTEMPTED_EXCESS           = "ATTEMPTED_EXCESS_REFUND";
     const REFUND_ERROR               = "REFUND_ERROR";
+    const REFUND_OF_REFUND           = "REFUND_OF_REFUND";
 }
