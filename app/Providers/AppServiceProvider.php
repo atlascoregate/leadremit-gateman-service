@@ -22,14 +22,6 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        $uba_config = config('dcr.uba');
 
-        Http::macro('uba', function () use ($uba_config) {
-            return Http::withHeaders([
-                "Content-Type" => "application/json",
-                "cache-control" => "no-cache"
-            ])->baseUrl(Utility::throwFalsey($uba_config['base_url']))
-                ->withToken(Utility::throwFalsey($uba_config['api_key']));
-        });
     }
 }

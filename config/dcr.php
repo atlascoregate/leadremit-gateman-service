@@ -6,6 +6,7 @@ return [
         'api_key'  => env('UBA_API_KEY')
     ],
     'gtb' => [
-        'encryption_secret' => env('GTBANK_ENCRYPTION_SECRET')
+        'encryption_secret' => env('GTBANK_ENCRYPTION_SECRET'),
+        'base_url' => env('GTB_BASE_URL')
     ]
 ];

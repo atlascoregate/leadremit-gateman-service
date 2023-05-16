@@ -15,15 +15,16 @@ class Utility
 
     /**
      * Throws an exception if a value is falsey
-     * e.g [], 0, null
+     * e.g [], 0, null, ""
      * 
      * @param $value
      * @return mixed | Truthy value
+     * @throws CustomException
      */
     public static function throwFalsey($value): mixed
     {
 
-        if (!$value) {
+        if (!boolval($value)) {
 
             $trace = debug_backtrace();
 

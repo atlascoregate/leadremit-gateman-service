@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\ChargeInterface;
 
-class ChargeControllerTest extends TestCase implements ChargeInterface
+class UbaChargeControllerTest extends TestCase
 {
     use RefreshDatabase, HashTrait;
 
@@ -144,9 +144,9 @@ class ChargeControllerTest extends TestCase implements ChargeInterface
 
         $response->assertStatus(400)
             ->assertExactJson([
-                "status"                    => false,
-                "message"                   => $gateway_failure_message,
-                "code"                      => ErrorCode::CHARGE_ERROR
+                "status"  => false,
+                "message" => $gateway_failure_message,
+                "code"    => ErrorCode::CHARGE_ERROR
             ]);
 
         $transaction = Transaction::where('merchant_reference', $merchant_reference)->first();

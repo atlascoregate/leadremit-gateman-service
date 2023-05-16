@@ -4,7 +4,9 @@ namespace App\ThirdParty\Banks\Gtb;
 
 
 use App\Events\RpcCall;
+use App\Utilities\Utility;
 use Illuminate\Support\Facades\Http;
+use App\Traits\HttpRequestHelperTrait;
 use App\Interface\DcrRepositoryInterface;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\ConnectionException;
@@ -12,45 +14,40 @@ use Illuminate\Http\Client\ConnectionException;
 
 class GtbRepository implements DcrRepositoryInterface
 {
+    use HttpRequestHelperTrait;
 
-    const CHARGE = '/charge';
+    const GET_TOKEN = '/generatetokens';
 
-    const VALIDATE = '/validate';
+    const CHARGE = '/processpayments';
 
-    const QUERY = '/query/:reference';
+    const QUERY = '/transactionstatusquery';
 
-    const REFUND = '/refund';
+    const REFUND = '/processreveral';
+
+    private $clientInstance;
+
+    private $encryptionKey;
+
+    public function __construct()
+    {
+
+        $gtb_config = config('dcr.gtb');
+
+        $this->encryptionKey = Utility::throwFalsey($gtb_config['encryption_secret']);
+
+        $this->clientInstance = Http::withHeaders([
+            "Content-Type" => "application/json",
+            "cache-control" => "no-cache"
+        ])->baseUrl(Utility::throwFalsey($gtb_config['base_url']));
+    }
+
+    public function getToken(array $payload)
+    {
+        return $this->postRequest(self::GET_TOKEN, $payload);
+    }
 
     public function charge($payload)
     {
-        dd($payload);
-        
         return $this->postRequest(self::CHARGE, $payload);
-    }
-
-
-
-    public function postRequest($url, $data)
-    {
-        $response = Http::uba()->post($url, $data);
-
-        $body = $response->body();
-
-        event(new RpcCall(get_class($this), $url, 'POST', $response->json(), $data));
-
-        return json_decode($body);
-    }
-
-    public function getRequest($url)
-    {
-        $response = Http::uba()->retry(3, 100, function (\Exception $exception, PendingRequest $request) {
-            return $exception instanceof ConnectionException;
-        })->get($url);
-
-        $body = $response->body();
-
-        event(new RpcCall(get_class($this), $url, 'GET', $response->json(), []));
-
-        return json_decode($body);
     }
 }

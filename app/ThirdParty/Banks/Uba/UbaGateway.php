@@ -42,13 +42,14 @@ class UbaGateway implements DcrGatewayInterface
 
     public function charge(Transaction $transaction): array
     {
+
+        // Make RPC call to charge card
+        $charge = $this->repository->charge($this->getChargePayload($transaction));
+
         // Set default values
         $status = false;
         $response_message = "An error occured while charging card";
         $requires_confirmation = false;
-
-        // Make RPC call to charge card
-        $charge = $this->repository->charge($this->getChargePayload($transaction));
 
         // Check if the response contains the necessary response code
         if (isset($charge->response) && isset($charge->response->response_code)) {
@@ -73,6 +74,8 @@ class UbaGateway implements DcrGatewayInterface
                         break;
                 }
             } else {
+
+                $response_message = $charge->response->response_message;
 
                 $this->handleTransactionFailure($charge->response->response_message, $transaction);
             }
@@ -123,7 +126,9 @@ class UbaGateway implements DcrGatewayInterface
 
                 default:
                     $status = false;
-                    $response_message = $confirm->response->response_message;;
+                    $response_message = $confirm->response->response_message;
+
+                    $this->handleTransactionFailure($response_message, $transaction);
                     break;
             }
         } else {

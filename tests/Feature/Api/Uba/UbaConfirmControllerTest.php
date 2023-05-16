@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\ConfirmInterface;
 
-class ConfirmControllerTest extends TestCase implements ConfirmInterface
+class UbaConfirmControllerTest extends TestCase
 {
     use RefreshDatabase, HashTrait;
 

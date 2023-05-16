@@ -4,7 +4,9 @@ namespace App\ThirdParty\Banks\Uba;
 
 
 use App\Events\RpcCall;
+use App\Utilities\Utility;
 use Illuminate\Support\Facades\Http;
+use App\Traits\HttpRequestHelperTrait;
 use App\Interface\DcrRepositoryInterface;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\ConnectionException;
@@ -12,6 +14,7 @@ use Illuminate\Http\Client\ConnectionException;
 
 class UbaRepository implements DcrRepositoryInterface
 {
+    use HttpRequestHelperTrait;
 
     const CHARGE = '/charge';
 
@@ -20,6 +23,20 @@ class UbaRepository implements DcrRepositoryInterface
     const QUERY = '/query/:reference';
 
     const REFUND = '/refund';
+
+    private $clientInstance;
+
+    public function __construct()
+    {
+
+        $uba_config = config('dcr.uba');
+
+        $this->clientInstance = Http::withHeaders([
+            "Content-Type" => "application/json",
+            "cache-control" => "no-cache"
+        ])->withToken(Utility::throwFalsey($uba_config['api_key']))
+            ->baseUrl(Utility::throwFalsey($uba_config['base_url']));
+    }
 
     public function charge($payload)
     {
@@ -40,24 +57,5 @@ class UbaRepository implements DcrRepositoryInterface
     public function refund($payload)
     {
         return $this->postRequest(self::REFUND, $payload);
-
-    }
-
-    public function postRequest($url, $data)
-    {
-        $response = Http::uba()->post($url, $data);
-
-        event(new RpcCall(get_class($this), $url, 'POST', $response->json(), $data));
-
-        return json_decode($response->body());
-    }
-
-    public function getRequest($url)
-    {
-        $response = Http::uba()->get($url);
-
-        event(new RpcCall(get_class($this), $url, 'GET', $response->json(), []));
-
-        return json_decode($response->body());
     }
 }

@@ -17,7 +17,7 @@ use App\Enums\TransactionProvider;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
-class RefundControllerTest extends TestCase
+class UbaRefundControllerTest extends TestCase
 {
     use RefreshDatabase, HashTrait;
 
