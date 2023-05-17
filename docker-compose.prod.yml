@@ -1,0 +1,14 @@
+version: '3.8'
+
+services:
+  gateman-core:
+    container_name: gateman-core
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: always
+    ports:
+      - '5589:80'
+    volumes:
+      - ./:/var/www/html
+      - ./apache/default.conf:/etc/apache2/sites-enabled/000-default.conf
