@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
-Route::get('/', function () {
-    return view('welcome');
+Route::any('/', function () {
+    return response('UNISWITCH DIRECT CARD ROUTING API SERVICE V1', 200)
+        ->header('Content-Type', 'text/plain');
 });
