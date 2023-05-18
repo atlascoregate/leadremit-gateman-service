@@ -1,6 +1,6 @@
 version: '3'
 services:
-    laravel.test:
+    laravel.dcr:
         build:
             context: ./vendor/laravel/sail/runtimes/8.2
             dockerfile: Dockerfile
@@ -50,7 +50,7 @@ services:
             timeout: 5s
 networks:
     sail:
-        driver: bridge
+        name: uniswitch
 volumes:
     sail-pgsql:
         driver: local
