@@ -1,4 +1,5 @@
 <?php 
+
 namespace App\ThirdParty\Banks\Gtb;
 
 use App\Interface\EncryptionInterface;
@@ -7,36 +8,16 @@ use App\Exceptions\EncryptionException;
 class GtbEncryption implements EncryptionInterface {
 
     /**
-     * Encryption algorithin
+     * Encryption algorithim
      */
-    private $ALGORITHM = "aes-128-ecb";
-
-    private $secretKey;
-
-    private $key;
-
-    /**
-     * Secret key provided by bank
-     * 
-     * 
-     */
-    private $secret;
-
-    public function __construct()
-    {
-        $secret = config('dcr.gtb.encryption_secret');
-
-        if (!$secret) {
-            throw new EncryptionException("Missing encryption keys for" . get_class($this));
-        }
-        $this->secret = $secret;
-    }
+    private $cipher_algo = "AES-256-ECB";
 
     public function encrypt($strToEncrypt): String
     {
         try {
-            $this->setKey($this->secret);
-            $cipher = openssl_encrypt($strToEncrypt, $this->ALGORITHM, $this->secretKey, OPENSSL_RAW_DATA);
+            $secretKey = $this->secretKey();
+
+            $cipher = openssl_encrypt($strToEncrypt, $this->cipher_algo, $secretKey, OPENSSL_RAW_DATA);
             return base64_encode($cipher);
         } catch (\Exception $e) {
             throw new EncryptionException("Error encrypting payload: " . $e->getMessage());
@@ -46,22 +27,20 @@ class GtbEncryption implements EncryptionInterface {
     public function decrypt($strToDecrypt): String
     {
         try {
-            $this->setKey($this->secret);
+
+            $secretKey = $this->secretKey();
+
             $cipher = base64_decode($strToDecrypt);
-            return openssl_decrypt($cipher, $this->ALGORITHM, $this->secretKey, OPENSSL_RAW_DATA);
+            return openssl_decrypt($cipher, $this->cipher_algo, $secretKey, OPENSSL_RAW_DATA);
         } catch (\Exception $e) {
             throw new EncryptionException("Error decrypting payload: " . $e->getMessage());
         }
     }
 
-    private function setKey($myKey)
-    {
-        try {
-            $this->key = $myKey;
-            $this->key = substr(hash('sha256', $this->key, true), 0, 32);
-            $this->secretKey = $this->key;
-        } catch (\Exception $e) {
-            throw new EncryptionException("Error while setting key: " . $e->getMessage());
-        }
+    private function secretKey() {
+
+        $secret = config('dcr.gtb.encryption_secret');
+
+        return substr(hash('sha1', $secret), 0, 32);
     }
 }
