@@ -13,6 +13,6 @@ services:
       - ./:/var/www/html
       - ./apache/default.conf:/etc/apache2/sites-enabled/000-default.conf
   
-  java.gtb_encryption:
+  java.gtb-encryption:
     image: 'majiri/gtb_java_encryption'
     restart: always
