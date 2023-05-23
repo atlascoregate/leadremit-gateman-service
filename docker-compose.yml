@@ -25,7 +25,7 @@ services:
             - pgsql
 
     java.gtb-encryption:
-        image: 'whalescorp/encryption-encryption:0.1'
+        image: 'majiri/gtb_java_encryption'
         networks:
             - sail
     pgsql:
