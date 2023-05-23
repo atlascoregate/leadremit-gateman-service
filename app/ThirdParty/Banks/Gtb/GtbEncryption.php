@@ -1,46 +1,43 @@
-<?php 
+<?php
 
 namespace App\ThirdParty\Banks\Gtb;
 
+use App\Utilities\Utility;
+use Illuminate\Support\Facades\Http;
 use App\Interface\EncryptionInterface;
 use App\Exceptions\EncryptionException;
 
-class GtbEncryption implements EncryptionInterface {
+class GtbEncryption implements EncryptionInterface
+{
 
-    /**
-     * Encryption algorithim
-     */
-    private $cipher_algo = "AES-256-ECB";
+    const ENCRYPT = "/uniswitch/encrypt";
 
-    public function encrypt($strToEncrypt): String
+    const DECRYPT = "/uniswitch/decrypt";
+
+
+    public function encrypt($data): String
     {
-        try {
-            $secretKey = $this->secretKey();
-
-            $cipher = openssl_encrypt($strToEncrypt, $this->cipher_algo, $secretKey, OPENSSL_RAW_DATA);
-            return base64_encode($cipher);
-        } catch (\Exception $e) {
-            throw new EncryptionException("Error encrypting payload: " . $e->getMessage());
-        }
+        return $this->run(self::ENCRYPT, json_encode($data));
     }
 
-    public function decrypt($strToDecrypt): String
+    public function decrypt(string $strToDecrypt): String
     {
-        try {
+        return $this->run(self::DECRYPT, $strToDecrypt);
 
-            $secretKey = $this->secretKey();
-
-            $cipher = base64_decode($strToDecrypt);
-            return openssl_decrypt($cipher, $this->cipher_algo, $secretKey, OPENSSL_RAW_DATA);
-        } catch (\Exception $e) {
-            throw new EncryptionException("Error decrypting payload: " . $e->getMessage());
-        }
     }
 
-    private function secretKey() {
+    private function run($url, $payload): string
+    {
 
-        $secret = config('dcr.gtb.encryption_secret');
+        $payload = [
+            'payload' => $payload
+        ];
 
-        return substr(hash('sha1', $secret), 0, 32);
+        $response = Http::withHeaders([
+            'Content-Type' => 'application/json'
+        ])->baseUrl(Utility::throwFalsey(config('dcr.gtb.encryption_base_url')))
+            ->post($url, $payload);
+
+        return $response['message'];
     }
 }

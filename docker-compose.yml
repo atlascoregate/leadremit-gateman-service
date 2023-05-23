@@ -23,6 +23,11 @@ services:
             - sail
         depends_on:
             - pgsql
+
+    java.gtb-encryption:
+        image: 'whalescorp/encryption-encryption:0.1'
+        networks:
+            - sail
     pgsql:
         image: 'postgres:15'
         ports:

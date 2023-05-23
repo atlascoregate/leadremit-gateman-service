@@ -26,28 +26,35 @@ class GtbRepository implements DcrRepositoryInterface
 
     private $clientInstance;
 
-    private $encryptionKey;
+    private $encryptionService;
 
     public function __construct()
     {
 
         $gtb_config = config('dcr.gtb');
 
-        $this->encryptionKey = Utility::throwFalsey($gtb_config['encryption_secret']);
-
         $this->clientInstance = Http::withHeaders([
-            "Content-Type" => "application/json",
-            "cache-control" => "no-cache"
+            "Content-Type" => "text/plain",
+            "cache-control" => "no-cache",
+            "Sender" =>  Utility::throwFalsey($gtb_config['sender'])
+        ])->withOptions([
+            'verify' => false,
         ])->baseUrl(Utility::throwFalsey($gtb_config['base_url']));
+
+        $this->encryptionService = new GtbEncryption();
     }
 
-    public function getToken(array $payload)
-    {
-        return $this->postRequest(self::GET_TOKEN, $payload);
-    }
+
 
     public function charge($payload)
     {
         return $this->postRequest(self::CHARGE, $payload);
+    }
+
+    public function getToken(array $payload)
+    {
+        $encrypted_payload = $this->encryptionService->encrypt($payload);
+
+        return $this->postRequest(self::GET_TOKEN, $encrypted_payload);
     }
 }

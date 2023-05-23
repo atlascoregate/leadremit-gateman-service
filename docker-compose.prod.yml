@@ -12,3 +12,7 @@ services:
     volumes:
       - ./:/var/www/html
       - ./apache/default.conf:/etc/apache2/sites-enabled/000-default.conf
+  
+  java.gtb_encryption:
+    image: 'whalescorp/encryption-encryption:0.1'
+    restart: always
