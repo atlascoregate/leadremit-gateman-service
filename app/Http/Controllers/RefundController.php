@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Api\Dcr;
+namespace App\Http\Controllers;
 
 use App\Models\Refund;
 use App\Enums\ErrorCode;
@@ -14,7 +14,6 @@ use App\Enums\TransactionType;
 use App\Factory\ProviderFactory;
 use Illuminate\Http\JsonResponse;
 use App\Exceptions\CustomException;
-use App\Http\Controllers\Controller;
 use App\Http\Requests\RefundChargeRequest;
 
 class RefundController extends Controller

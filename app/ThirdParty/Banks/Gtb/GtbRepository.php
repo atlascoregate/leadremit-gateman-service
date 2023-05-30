@@ -3,30 +3,26 @@
 namespace App\ThirdParty\Banks\Gtb;
 
 
-use App\Events\RpcCall;
 use App\Utilities\Utility;
 use Illuminate\Support\Facades\Http;
 use App\Traits\HttpRequestHelperTrait;
 use App\Interface\DcrRepositoryInterface;
-use Illuminate\Http\Client\PendingRequest;
-use Illuminate\Http\Client\ConnectionException;
-
 
 class GtbRepository implements DcrRepositoryInterface
 {
     use HttpRequestHelperTrait;
 
-    const GET_TOKEN = '/generatetokens';
+    const GET_TOKEN = '/ajipaycardwebpayment/generatetokens';
 
-    const CHARGE = '/processpayments';
+    const CHARGE = '/ajipaycardwebpayment/processpayments';
 
-    const QUERY = '/transactionstatusquery';
+    const QUERY = '/ajipaycardwebpayment/transactionstatusquery';
 
-    const REFUND = '/processreveral';
+    const REFUND = '/ajipaycardwebpayment/processreveral';
 
     private $clientInstance;
 
-    private $encryptionService;
+    protected $encryptionClass = GtbEncryption::class;
 
     public function __construct()
     {
@@ -40,11 +36,7 @@ class GtbRepository implements DcrRepositoryInterface
         ])->withOptions([
             'verify' => false,
         ])->baseUrl(Utility::throwFalsey($gtb_config['base_url']));
-
-        $this->encryptionService = new GtbEncryption();
     }
-
-
 
     public function charge($payload)
     {
@@ -53,8 +45,7 @@ class GtbRepository implements DcrRepositoryInterface
 
     public function getToken(array $payload)
     {
-        $encrypted_payload = $this->encryptionService->encrypt($payload);
 
-        return $this->postRequest(self::GET_TOKEN, $encrypted_payload);
+        return $this->postRequest(self::GET_TOKEN, $payload);
     }
 }

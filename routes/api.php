@@ -2,10 +2,10 @@
 
 use Illuminate\Support\Facades\Route;
 
-use App\Http\Controllers\Api\Dcr\QueryController;
-use App\Http\Controllers\Api\Dcr\ChargeController;
-use App\Http\Controllers\Api\Dcr\RefundController;
-use App\Http\Controllers\Api\Dcr\ConfirmationController;
+use App\Http\Controllers\QueryController;
+use App\Http\Controllers\ChargeController;
+use App\Http\Controllers\RefundController;
+use App\Http\Controllers\ConfirmationController;
 
 
 Route::group([

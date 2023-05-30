@@ -1,12 +1,11 @@
 <?php
 
-namespace App\Http\Controllers\Api\Dcr;
+namespace App\Http\Controllers;
 
 use App\Enums\ErrorCode;
 use App\Models\Transaction;
 use App\Enums\TransactionStatus;
 use App\Factory\ProviderFactory;
-use App\Http\Controllers\Controller;
 use App\Http\Requests\ConfirmChargeRequest;
 
 class ConfirmationController extends Controller

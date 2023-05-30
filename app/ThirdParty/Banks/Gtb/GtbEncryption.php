@@ -14,21 +14,19 @@ class GtbEncryption implements EncryptionInterface
 
     const DECRYPT = "/uniswitch/decrypt";
 
-
-    public function encrypt($data): String
+    public function encrypt(array|string $data): string
     {
-        return $this->run(self::ENCRYPT, json_encode($data));
+        return $this->run(self::ENCRYPT, is_array($data) ? json_encode($data) : $data);
     }
 
-    public function decrypt(string $strToDecrypt): String
+    public function decrypt(string $strToDecrypt): string
     {
         return $this->run(self::DECRYPT, $strToDecrypt);
-
     }
 
+    // Encryption is handled by a different docker service
     private function run($url, $payload): string
     {
-
         $payload = [
             'payload' => $payload
         ];

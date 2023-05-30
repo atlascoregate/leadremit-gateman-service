@@ -9,4 +9,5 @@ class DcrProvider
 {
     const UBA  = "UBA";
     const GTB  = "GTB";
+    const FCMB = "FCMB";
 }

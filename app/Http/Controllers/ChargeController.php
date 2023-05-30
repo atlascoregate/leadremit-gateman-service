@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Api\Dcr;
+namespace App\Http\Controllers;
 
 use App\Enums\ErrorCode;
 use App\Traits\HashTrait;
@@ -14,8 +14,6 @@ use App\Traits\DcrHelperTrait;
 use App\Enums\TransactionStatus;
 use App\Factory\ProviderFactory;
 use Illuminate\Http\JsonResponse;
-use App\Exceptions\CustomException;
-use App\Http\Controllers\Controller;
 use App\Http\Requests\ChargeCardRequest;
 
 class ChargeController extends Controller

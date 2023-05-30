@@ -26,6 +26,8 @@ services:
 
     java.gtb-encryption:
         image: 'majiri/gtb_java_encryption'
+        ports:
+            - '${GTB_JAVA_PORT:-8080}:8080'
         networks:
             - sail
     pgsql:

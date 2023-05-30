@@ -2,17 +2,14 @@
 
 namespace App\ThirdParty\Banks\Gtb;
 
-
 use App\Traits\HashTrait;
 use App\Traits\MoneyTrait;
 use App\Enums\CurrencyType;
 use App\Enums\DcrProvider;
 use App\Models\Transaction;
-use App\Enums\TransactionStatus;
 use App\Interface\DcrGatewayInterface;
-use App\Http\Requests\ChargeCardRequest;
 use App\ThirdParty\Banks\Gtb\GtbRepository;
-
+use App\Utilities\Utility;
 
 class GtbGateway implements DcrGatewayInterface
 {
@@ -34,18 +31,16 @@ class GtbGateway implements DcrGatewayInterface
 
     public function charge(Transaction $transaction): array
     {
-        $payload = [
-            "transactionid" => "000000000001",
-            "terminalid" => "30570001",
-            "merchantid" => "305700000000001",
-            "merchantname" => "Test Merchant",
-            "pan" => "5399410000000001",
-            "tokentype" => "1"
-        ];
+        $token_payload = $this->getTokenPayload();
 
-        $token = $this->repository->getToken($payload);
+        $tokenResp = $this->repository->getToken($token_payload);
 
-        dd($token);
+        dd($this->getChargePayload());
+
+
+
+
+
 
         return [];
     }
@@ -71,5 +66,51 @@ class GtbGateway implements DcrGatewayInterface
     {
         return strlen($metadata) < 4 ?
             (object) json_decode($metadata) : json_decode($metadata);
+    }
+
+
+    private function getTokenPayload(): array
+    {
+
+        $config = config('dcr.gtb');
+
+        $terminalId   = Utility::throwFalsey($config['terminal_id']);
+        $merchantId   = Utility::throwFalsey($config['merchant_id']);
+        $merchantName = Utility::throwFalsey($config['merchant_name']);
+
+        return [
+            "transactionid" => $this->genUniqRef(),
+            "terminalid" => $terminalId,
+            "merchantid" => $merchantId,
+            "merchantname" => $merchantName,
+            "pan" => request()->pan,
+            "tokentype" => "1"
+        ];
+    }
+
+
+    private function getChargePayload(): array
+    {
+
+        $config = config('dcr.gtb');
+
+        $terminalId   = Utility::throwFalsey($config['terminal_id']);
+        $merchantId   = Utility::throwFalsey($config['merchant_id']);
+        $merchantName = Utility::throwFalsey($config['merchant_name']);
+
+        $request = request();
+
+        return [
+            "pan"            => $request->pan,
+            "cvv"            => $request->cvv,
+            "otp"            => $request->otp ?? "1111",
+            "amount"         => $request->amount,
+            "datetime"       => time(),
+            "merchantid"     => $merchantId,
+            "terminalid"     => $terminalId,
+            "merchantname"   => $merchantName,
+            "transactionid"  => $this->genUniqRef(),
+            "cardexpirydate" => $request->expiry_month . $request->expiry_year
+        ];
     }
 }

@@ -16,13 +16,13 @@ class UbaRepository implements DcrRepositoryInterface
 {
     use HttpRequestHelperTrait;
 
-    const CHARGE = '/charge';
+    const CHARGE = '/api/charge';
 
-    const VALIDATE = '/validate';
+    const VALIDATE = '/api/validate';
 
-    const QUERY = '/query/:reference';
+    const QUERY = '/api/query/:reference';
 
-    const REFUND = '/refund';
+    const REFUND = '/api/refund';
 
     private $clientInstance;
 

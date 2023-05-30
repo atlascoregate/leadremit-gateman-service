@@ -1,9 +1,8 @@
 <?php
 
-namespace App\Http\Controllers\Api\Dcr;
+namespace App\Http\Controllers;
 
 use App\Enums\ResponseStatus;
-use App\Http\Controllers\Controller;
 use App\Http\Resources\TransactionResource;
 use App\Models\Transaction;
 use Illuminate\Http\JsonResponse;
