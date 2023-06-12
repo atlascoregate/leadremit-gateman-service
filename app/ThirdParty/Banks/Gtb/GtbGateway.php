@@ -6,10 +6,13 @@ use App\Traits\HashTrait;
 use App\Traits\MoneyTrait;
 use App\Enums\CurrencyType;
 use App\Enums\DcrProvider;
+use App\Enums\TransactionStatus;
 use App\Models\Transaction;
 use App\Interface\DcrGatewayInterface;
 use App\ThirdParty\Banks\Gtb\GtbRepository;
+use App\Utilities\AesEncryption;
 use App\Utilities\Utility;
+use Illuminate\Support\Facades\Log;
 
 class GtbGateway implements DcrGatewayInterface
 {
@@ -29,27 +32,79 @@ class GtbGateway implements DcrGatewayInterface
         return DcrProvider::GTB;
     }
 
-    public function charge(Transaction $transaction): array
+    public function charge(Transaction $transaction, callable $callback): array
     {
+        // Set default values
+        $status = false;
+        $response_message = "Unable to send GTB token at this time.";
+        $requires_confirmation = false;
+
         $token_payload = $this->getTokenPayload();
 
-        $tokenResp = $this->repository->getToken($token_payload);
+        // Note that GTB integration works very differently so I use the getToken instead of charge. 
+        // Read GTB note.txt to understand the reason for this.
+        $resp = $this->repository->getToken($token_payload);
 
-        dd($this->getChargePayload());
+        if (!isset($resp->responsecode) || !in_array($resp->responsecode, GtbConstants::SUCCESSFUL)) {
 
+            Log::error("Unable to send GTB token. \n: Response: " . json_encode($resp));
 
+            $transaction->error_message = $response_message;
+            $transaction->status = TransactionStatus::FAILED;
+            $transaction->save();
 
+            return $callback([
+                'status'                => $status,
+                'response_message'      => $response_message,
+                'requires_confirmation' => $requires_confirmation
+            ]);
+        }
 
+        $aes = new AesEncryption();
 
+        $local_metadata = [
+            'pan' => $aes->encrypt(request()->pan),
+            'cvv' => $aes->encrypt(request()->cvv)
+        ];
 
-        return [];
+        $transaction->local_metadata = json_encode($local_metadata);
+        $transaction->status = TransactionStatus::PROCESSING;
+        $transaction->requires_confirmation = true;
+        $transaction->save();
+
+        return $callback([
+            'status'                => true,
+            'response_message'      => "Enter OTP sent to your phone",
+            'requires_confirmation' => true
+        ]);
     }
 
     public function confirm(mixed $token, Transaction $transaction): array
     {
+
         // Declare default error when response case is unhandled
         $status = false;
         $response_message = "An error occured while confirming card charge";
+
+        $local_metadata = json_decode($transaction->local_metadata);
+
+        $aes = new AesEncryption();
+
+        $pan    = $aes->decrypt($local_metadata->pan);
+        $cvv    = $aes->decrypt($local_metadata->cvv);
+        $expiry = $transaction->expiry_month . $transaction->expiry_year;
+        $amount = $transaction->amount; // TODO: fix this
+
+        $payload = array_merge($this->getConfirmPayload(), [
+            "pan"            => $pan,
+            "cvv"            => $cvv,
+            "amount"         => $amount,
+            "cardexpirydate" => strval($expiry),
+        ]);
+
+        $resp = $this->repository->validate($payload);
+
+        dd($resp);
 
         return [
             'status' => $status,
@@ -74,22 +129,21 @@ class GtbGateway implements DcrGatewayInterface
 
         $config = config('dcr.gtb');
 
-        $terminalId   = Utility::throwFalsey($config['terminal_id']);
-        $merchantId   = Utility::throwFalsey($config['merchant_id']);
-        $merchantName = Utility::throwFalsey($config['merchant_name']);
+        $terminal_id   = Utility::throwFalsey($config['terminal_id']);
+        $merchant_id   = Utility::throwFalsey($config['merchant_id']);
+        $merchant_name = Utility::throwFalsey($config['merchant_name']);
 
         return [
             "transactionid" => $this->genUniqRef(),
-            "terminalid" => $terminalId,
-            "merchantid" => $merchantId,
-            "merchantname" => $merchantName,
+            "terminalid" => $terminal_id,
+            "merchantid" => $merchant_id,
+            "merchantname" => $merchant_name,
             "pan" => request()->pan,
             "tokentype" => "1"
         ];
     }
 
-
-    private function getChargePayload(): array
+    private function getConfirmPayload(): array
     {
 
         $config = config('dcr.gtb');
@@ -98,19 +152,13 @@ class GtbGateway implements DcrGatewayInterface
         $merchantId   = Utility::throwFalsey($config['merchant_id']);
         $merchantName = Utility::throwFalsey($config['merchant_name']);
 
-        $request = request();
-
         return [
-            "pan"            => $request->pan,
-            "cvv"            => $request->cvv,
-            "otp"            => $request->otp ?? "1111",
-            "amount"         => $request->amount,
+            "otp"            => request()->token,
             "datetime"       => time(),
             "merchantid"     => $merchantId,
             "terminalid"     => $terminalId,
             "merchantname"   => $merchantName,
-            "transactionid"  => $this->genUniqRef(),
-            "cardexpirydate" => $request->expiry_month . $request->expiry_year
+            "transactionid"  => $this->genUniqRef()
         ];
     }
 }

@@ -3,14 +3,12 @@
 namespace Tests\Feature\Api\Uba;
 
 use Tests\TestCase;
-use App\Enums\ErrorCode;
 use App\Traits\HashTrait;
 use App\Models\Transaction;
 use Illuminate\Support\Str;
 use Laravel\Passport\Client;
 use Laravel\Passport\Passport;
 use App\Enums\TransactionStatus;
-use App\Enums\TransactionProvider;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\ConfirmInterface;

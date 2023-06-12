@@ -6,15 +6,20 @@ return [
         'api_key'  => env('UBA_API_KEY')
     ],
     'gtb' => [
-        'encryption_secret' => env('GTBANK_ENCRYPTION_SECRET'),
-        'base_url' => env('GTB_BASE_URL'),
+        'encryption_secret'   => env('GTBANK_ENCRYPTION_SECRET'),
+        'base_url'            => env('GTB_BASE_URL'),
         'encryption_base_url' => env('GTB_ENCRYPTION_BASE_URL'),
-        'sender' =>  env('GTB_SENDER'),
-        'terminal_id' => env('GTB_TERMINAL_ID'),
-        'merchant_id' => env('GTB_MERCHANT_ID'),
-        'merchant_name' => env('GTB_MERCHANT_NAME')
+        'sender'              =>  env('GTB_SENDER'),
+        'terminal_id'         => env('GTB_TERMINAL_ID'),
+        'merchant_id'         => env('GTB_MERCHANT_ID'),
+        'merchant_name'       => env('GTB_MERCHANT_NAME')
     ],
     'fcmb' => [
-        'base_url' => env('GTB_BASE_URL'),
+        'base_url'         => env('FCMB_BASE_URL'),
+        'client_id'        => env('FCMB_CLIENT_ID'),
+        'client_password'  => env('FCMB_CLIENT_PASSWORD'),
+        'product_id'       => env('FCMB_PRODUCT_ID'),
+        'subscription_key' => env('FCMB_SUBSCRIPTION_KEY'),
+        'terminal_id'      => env('FCMB_TERMINAL_ID'),
     ]
 ];

@@ -3,16 +3,12 @@
 namespace App\ThirdParty\Banks\Uba;
 
 
-use App\Events\RpcCall;
 use App\Utilities\Utility;
 use Illuminate\Support\Facades\Http;
 use App\Traits\HttpRequestHelperTrait;
-use App\Interface\DcrRepositoryInterface;
-use Illuminate\Http\Client\PendingRequest;
-use Illuminate\Http\Client\ConnectionException;
 
 
-class UbaRepository implements DcrRepositoryInterface
+class UbaRepository
 {
     use HttpRequestHelperTrait;
 

@@ -94,4 +94,9 @@ class Utility
         $classNameParts = explode('\\', $fullClassName);
         return end($classNameParts);
     }
+
+    public static function  maskCardPAN($pan)
+    {
+        return substr($pan, 0, 6) . str_repeat("X", 9) . substr($pan, -4);
+    }
 }

@@ -2,18 +2,18 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\ErrorCode;
 use App\Traits\HashTrait;
 use App\Traits\MoneyTrait;
-use App\Enums\CurrencyType;
-use App\Models\Transaction;
-use App\Enums\ResponseStatus;
-use App\Enums\TransactionChannel;
-use App\Enums\TransactionType;
 use App\Traits\DcrHelperTrait;
+use App\Models\Transaction;
+use App\Enums\CurrencyType;
+use App\Enums\ResponseStatus;
+use App\Enums\TransactionType;
 use App\Enums\TransactionStatus;
+use App\Enums\ErrorCode;
 use App\Factory\ProviderFactory;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Log;
 use App\Http\Requests\ChargeCardRequest;
 
 class ChargeController extends Controller
@@ -29,22 +29,37 @@ class ChargeController extends Controller
      */
     public function __invoke(ChargeCardRequest $request): JsonResponse
     {
+
         $this->enforceUniqueReference();
 
-        $providerClass = ProviderFactory::createProvider($request->cbn_code);
+        $bin = $this->extractCardBin($request->pan);
 
-        $transaction = $this->createTransaction($providerClass->getProviderName());
+        $providerClass = ProviderFactory::resolveFromBin($bin);
 
-        $responseMessage = $providerClass->charge($transaction);
+        $providerName = $providerClass->getProviderName();
 
-        !$responseMessage['status']
-            && __error($responseMessage['response_message'], ErrorCode::CHARGE_ERROR, 400);
+        $transaction = $this->createTransaction($providerName);
+
+        $response = $providerClass->charge($transaction, function ($data) use ($providerName) {
+
+            return (isset($data['status']) &&
+                isset($data['message']) &&
+                isset($data['gateway_message']) &&
+                isset($data['requires_confirmation'])) ?
+                $data :
+                __error("Invalid {$providerName} Gateway charge response", ErrorCode::IMPEMEMTATION_ERROR, 500);
+        });
+
+
+        !$response['status']
+            && __error($response['message'], ErrorCode::CHARGE_ERROR, 500);
 
         $client_response = [
             'status'                => ResponseStatus::SUCCESS,
-            'requires_confirmation' => $responseMessage['requires_confirmation'],
-            'message'               => $responseMessage['response_message'],
             'reference'             => $transaction->merchant_reference,
+            'message'               => $response['message'],
+            'gateway_message'       => $response['gateway_message'],
+            'requires_confirmation' => $response['requires_confirmation'],
             'provider'              => $transaction->provider,
         ];
 
@@ -75,11 +90,8 @@ class ChargeController extends Controller
             'provider'           => $providerName,
             'provider_cbn_code'  => $request->cbn_code,
             'type'               => TransactionType::COLLECTION,
-            'channel'            => TransactionChannel::CARD,
             'status'             => TransactionStatus::INITIATED,
             'narration'          => $request->narration
         ]);
-
     }
-
 }

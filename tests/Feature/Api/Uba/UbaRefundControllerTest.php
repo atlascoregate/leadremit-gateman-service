@@ -5,14 +5,12 @@ namespace Tests\Feature\Api\Uba;
 use Tests\TestCase;
 use App\Enums\ErrorCode;
 use App\Traits\HashTrait;
-use Tests\ChargeInterface;
 use App\Models\Transaction;
 use Illuminate\Support\Str;
 use Laravel\Passport\Client;
 use App\Enums\TransactionType;
 use Laravel\Passport\Passport;
 use App\Enums\TransactionStatus;
-use App\Enums\TransactionChannel;
 use App\Enums\TransactionProvider;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -61,7 +59,6 @@ class UbaRefundControllerTest extends TestCase
             'provider' => TransactionProvider::UBA,
             'provider_cbn_code' => $this->providerCode,
             'type' => TransactionType::COLLECTION,
-            'channel' => TransactionChannel::CARD,
             'requires_confirmation' => false,
             'error_message' => ''
         ]);

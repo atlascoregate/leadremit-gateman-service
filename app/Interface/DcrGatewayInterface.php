@@ -13,10 +13,10 @@ interface DcrGatewayInterface
      * Charge the provider
      * 
      * @param Transaction $transaction
-     * 
+     * @param callable $callback Ensures expected response
      * @return array
      */
-    public function charge(Transaction $transaction): array;
+    public function charge(Transaction $transaction, callable $callback): array;
 
     /**
      * Confirm transactions that require an extra layer of validation

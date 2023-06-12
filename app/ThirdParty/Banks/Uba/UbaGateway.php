@@ -11,7 +11,6 @@ use App\Models\Transaction;
 use App\Enums\TransactionType;
 use App\Enums\TransactionStatus;
 use App\Enums\DcrProviderBankMap;
-use App\Enums\TransactionChannel;
 use App\Interface\DcrGatewayInterface;
 
 class UbaGateway implements DcrGatewayInterface
@@ -169,7 +168,6 @@ class UbaGateway implements DcrGatewayInterface
             'provider'           => DcrProvider::UBA,
             'provider_cbn_code'  => DcrProviderBankMap::UBA,
             'type'               => TransactionType::REFUND,
-            'channel'            => TransactionChannel::CARD,
             'status'             => TransactionStatus::INITIATED,
             'narration'          => null
         ]);
