@@ -6,7 +6,7 @@ namespace App\ThirdParty\Banks\Gtb;
 use App\Utilities\Utility;
 use Illuminate\Support\Facades\Http;
 use App\Traits\HttpRequestHelperTrait;
-use App\Interface\DcrRepositoryInterface;
+use App\ThirdParty\Banks\Gtb\GtbEncryption;
 
 class GtbRepository
 {
@@ -38,25 +38,22 @@ class GtbRepository
         ])->baseUrl(Utility::throwFalsey($gtb_config['base_url']));
     }
 
-    #This function is not used because of GTB method of integration.
-    #It is added here to comply with App\Interface\DcrRepositoryInterface
-    public function charge($payload)
-    {
-        return;
-    }
-
     /**
      * Sends token to user associated with PAN
      */
     public function getToken(array $payload)
     {
-        return $this->postRequest(self::GET_TOKEN, $payload);
+        $encryptionClass = new GtbEncryption();
+
+        $encrypted = $encryptionClass->encrypt($payload);
+
+        $encrypted_response = $this->postRequest(self::GET_TOKEN,["data" => $encrypted]);
+
+        return json_decode($encryptionClass->decrypt($encrypted_response));
     }
 
     public function validate($payload)
     {
-
-        // Yes charge comes last after getting token. Read  GTB note.txt to have more context why this was done this way.
         return $this->postRequest(self::CHARGE, $payload);
     }
 

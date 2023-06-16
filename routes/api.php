@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AvailabilityController;
 use Illuminate\Support\Facades\Route;
 
 use App\Http\Controllers\QueryController;
@@ -24,8 +25,9 @@ Route::group([
 Route::middleware(['client:api_only'])->group(function () {
     Route::post('charge', ChargeController::class);
     Route::post('confirm', ConfirmationController::class);
-    Route::get('query/{merchant_tranx_reference}/{merchant_uuid}', QueryController::class);
+    Route::get('query/{reference}', QueryController::class);
     Route::post('refund', RefundController::class);
+    Route::post('check', AvailabilityController::class);
     
     Route::post('merchant', [MerchantController::class, 'create']);
     Route::post('merchant/rotate-keys', [MerchantController::class, 'rotateKeys']);

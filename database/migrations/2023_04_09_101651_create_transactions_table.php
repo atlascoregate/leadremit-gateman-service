@@ -30,7 +30,6 @@ return new class extends Migration
             $table->json('metadata');
             $table->json('local_metadata')->nullable()->comment("Store extra information particular a transaction type");
             $table->string('provider');
-            $table->string('provider_cbn_code');
             $table->boolean('requires_confirmation')->default(false);
             $table->boolean('has_refund')->default(false);
             $table->string('error_message')->nullable();

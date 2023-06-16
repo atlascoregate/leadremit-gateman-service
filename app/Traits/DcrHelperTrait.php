@@ -59,7 +59,7 @@ trait DcrHelperTrait
     {
         Transaction::where([
             ['merchant_reference', request()->reference],
-            ['merchant_uuid', request()->merchant_uuid]
+            ['merchant_uuid', request()->header('x-merchant-uuid')]
         ])->exists() && __error("Reference is not unique", ErrorCode::NON_UNIQUE_REFERENCE, 400);
     }
 }

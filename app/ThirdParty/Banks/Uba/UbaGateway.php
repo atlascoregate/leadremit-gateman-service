@@ -11,7 +11,9 @@ use App\Models\Transaction;
 use App\Enums\TransactionType;
 use App\Enums\TransactionStatus;
 use App\Enums\DcrProviderBankMap;
+use Illuminate\Support\Facades\Log;
 use App\Interface\DcrGatewayInterface;
+use Illuminate\Support\Facades\App;
 
 class UbaGateway implements DcrGatewayInterface
 {
@@ -39,16 +41,32 @@ class UbaGateway implements DcrGatewayInterface
         return DcrProvider::UBA;
     }
 
-    public function charge(Transaction $transaction): array
+    public function charge(Transaction $transaction, $callback): array
     {
+        Log::debug(sprintf("Attempting charge for transaction UUID %s with %s", $transaction->uuid, $this->getProviderName()));
 
-        // Make RPC call to charge card
         $charge = $this->repository->charge($this->getChargePayload($transaction));
 
-        // Set default values
-        $status = false;
-        $response_message = "An error occured while charging card";
-        $requires_confirmation = false;
+        $charge = json_decode($charge->body());
+
+        Log::debug(sprintf("Transaction with UUID %s charge response: \n %s", $transaction->uuid, json_encode($charge)));
+
+        if (isset($charge->error->messages) && is_array($charge->error->messages)) {
+
+            $transaction->status = TransactionStatus::FAILED;
+            $transaction->error_message = join(',', $charge->error->messages);
+            $transaction->save();
+
+            Log::error(sprintf("Transaction with UUID %s marked as failed", $transaction->uuid));
+
+            return $callback([
+                'status' => false,
+                'message' => "An error occured while attempting charge",
+                'gateway_message' => $charge->error->messages[0],
+                'requires_confirmation' => false
+            ]);
+        }
+
 
         // Check if the response contains the necessary response code
         if (isset($charge->response) && isset($charge->response->response_code)) {
@@ -59,45 +77,73 @@ class UbaGateway implements DcrGatewayInterface
                 // Handle successful case
                 switch ($charge->response->response_code) {
                     case UbaConstants::SUCCESSFUL:
-                        $status = true;
-                        $response_message = "Charge successful";
-                        $this->handleSuccessfulChargeCase($charge, $transaction);
+
+                        $transaction->status = TransactionStatus::SUCCESS;
+                        $transaction->save();
+
+                        Log::error(sprintf("Transaction with UUID %s marked as success", $transaction->uuid));
+
+                        return $callback([
+                            'status' => true,
+                            'message' => "Charge request successful",
+                            'gateway_message' => $charge->response->response_message,
+                            'requires_confirmation' => false
+                        ]);
+
                         break;
 
                     case UbaConstants::REQUIRES_CONFIRMATION:
-                        // Handle confirmation required case
-                        $status = true;
-                        $response_message = $charge->response->response_message;
-                        $requires_confirmation = true;
-                        $this->handleConfirmationRequiredCase($charge->response, $transaction);
+    
+                        $transaction->identifier_ref = $charge->response->transaction_number;
+                        $transaction->status = TransactionStatus::PROCESSING;
+                        $transaction->requires_confirmation = true;
+                        $transaction->save();
+
+                        Log::error(sprintf("Transaction with UUID %s marked as processing", $transaction->uuid));
+
+                        return $callback([
+                            'status' => true,
+                            'message' => "Charge request successful",
+                            'gateway_message' => $charge->response->response_message,
+                            'requires_confirmation' => true
+                        ]);
+
                         break;
                 }
+
             } else {
 
                 $response_message = $charge->response->response_message;
 
-                $this->handleTransactionFailure($charge->response->response_message, $transaction);
-            }
-        } else {
+                $transaction->status = TransactionStatus::FAILED;
+                $transaction->error_message = $response_message;
+                $transaction->save();
 
-            // Handle error message from UBA
-            if (isset($charge->error->messages) && is_array($charge->error->messages)) {
-                $status = false;
-                $response_message = $charge->error->messages[0];
-            }
+                Log::error(sprintf("Transaction with UUID %s marked as failed", $transaction->uuid), ['Gateway message' => $response_message]);
 
-            $this->handleTransactionFailure($response_message, $transaction);
+                return $callback([
+                    'status' => false,
+                    'message' => "Unable to complete charge",
+                    'gateway_message' => $response_message,
+                    'requires_confirmation' => false
+                ]);
+
+            }
         }
 
-        // Return response data with specific format
-        return [
-            'status' => $status,
-            'response_message' => $response_message,
-            'requires_confirmation' => $requires_confirmation
-        ];
+        $transaction->status = TransactionStatus::FAILED;
+        $transaction->error_message = "An unknown error occured while attempting charge";
+        $transaction->save();
+
+        return $callback([
+            'status' => false,
+            'message' => "An error occured while attempting charge",
+            'gateway_message' => null,
+            'requires_confirmation' => false
+        ]);
     }
 
-    public function confirm(mixed $token, Transaction $transaction): array
+    public function confirm(mixed $token, Transaction $transaction, $callback): array
     {
         // Declare default error when response case is unhandled
         $status = false;
@@ -141,10 +187,10 @@ class UbaGateway implements DcrGatewayInterface
             }
         }
 
-        return [
+        return $callback([
             'status' => $status,
             'response_message' => $response_message,
-        ];
+        ]);
     }
 
     public function refund(Transaction $transaction)
@@ -197,12 +243,10 @@ class UbaGateway implements DcrGatewayInterface
                 $status = true;
                 $response_message = "Refund successful";
                 $this->handleSuccessfulRefund($refund->response, $transaction);
-
             } else {
 
                 $this->handleTransactionFailure($refund->response->response_message, $transaction);
             }
-
         } else {
 
             // Handle error message from UBA

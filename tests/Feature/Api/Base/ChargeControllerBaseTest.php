@@ -2,8 +2,9 @@
 
 namespace Tests\Feature\Api\Base;
 
-use App\Enums\ErrorCode;
 use Tests\TestCase;
+use App\Enums\ErrorCode;
+use App\Models\Merchant;
 use App\Traits\HashTrait;
 use App\Models\Transaction;
 use Laravel\Passport\Client;
@@ -24,10 +25,19 @@ class ChargeControllerBaseTest extends TestCase
 
     public function test_merchant_reference_is_unique()
     {
+        putenv('API_ENVIRONMENT=production');
+
         Passport::actingAsClient(
             Client::factory()->create(),
             ['api_only']
         );
+
+        $merchant = Merchant::factory()->create();
+
+        $headers = [
+            'x-api-key'       => $merchant->live_key,
+            'x-merchant-uuid' => $merchant->uuid
+        ];
 
         $merchant_reference  = $this->genUniqRef();;
         $amount_base         = 1000;
@@ -39,8 +49,6 @@ class ChargeControllerBaseTest extends TestCase
         ]);
 
         $payload = [
-            "merchant_uuid" => $merchant_uuid,
-            "cbn_code"      => "033",
             "reference"     => $merchant_reference,
             "amount"        => $amount_base,
             "pan"           => "5178681000000002",
@@ -54,7 +62,7 @@ class ChargeControllerBaseTest extends TestCase
 
         ];
 
-        $response = $this->postJson('/api/charge', $payload);
+        $response = $this->postJson('/api/charge', $payload, $headers);
 
         $response->assertStatus(400)
             ->assertExactJson([
@@ -66,14 +74,21 @@ class ChargeControllerBaseTest extends TestCase
 
     public function test_invalid_request_payload()
     {
+        putenv('API_ENVIRONMENT=production');
+
         Passport::actingAsClient(
             Client::factory()->create(),
             ['api_only']
         );
 
+        $merchant = Merchant::factory()->create();
+
+        $headers = [
+            'x-api-key'       => $merchant->live_key,
+            'x-merchant-uuid' => $merchant->uuid
+        ];
+
         $valid_request_payload = [
-                "merchant_uuid" => fake()->uuid(),
-                "cbn_code"      => "033",
                 "reference"     => md5(uniqid() . time()),
                 "amount"        => 1000,
                 "pan"           => "5178681000000002",
@@ -87,10 +102,6 @@ class ChargeControllerBaseTest extends TestCase
             ];
 
         $payload_mappings = [
-                "merchant_uuid" => [
-                    ["", "The merchant uuid field is required."],
-                    ["notvalid", "The merchant uuid field must be a valid UUID."]
-                ],
                 "reference" => [
                     ["", "The reference field is required."]
                 ],
@@ -121,14 +132,14 @@ class ChargeControllerBaseTest extends TestCase
             foreach ($value as $item) {
                 $payload = $valid_request_payload;
                 $payload[$key] = $item[0];
-                $this->assertInvalidRequestPayload($payload, $item[1]);
+                $this->assertInvalidRequestPayload($payload, $item[1], $headers);
             }
         }
     }
 
-    private function assertInvalidRequestPayload(array $payload, string $message): void
+    private function assertInvalidRequestPayload(array $payload, string $message, $headers): void
     {
-        $response = $this->postJson('/api/charge', $payload);
+        $response = $this->postJson('/api/charge', $payload, $headers);
 
         $response->assertStatus(422)
         ->assertExactJson([

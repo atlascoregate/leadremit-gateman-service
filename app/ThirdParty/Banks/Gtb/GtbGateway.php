@@ -34,6 +34,8 @@ class GtbGateway implements DcrGatewayInterface
 
     public function charge(Transaction $transaction, callable $callback): array
     {
+        Log::debug(sprintf("Attempting charge for transaction UUID %s with %s", $transaction->uuid, $this->getProviderName()));
+
         // Set default values
         $status = false;
         $response_message = "Unable to send GTB token at this time.";
@@ -41,8 +43,6 @@ class GtbGateway implements DcrGatewayInterface
 
         $token_payload = $this->getTokenPayload();
 
-        // Note that GTB integration works very differently so I use the getToken instead of charge. 
-        // Read GTB note.txt to understand the reason for this.
         $resp = $this->repository->getToken($token_payload);
 
         if (!isset($resp->responsecode) || !in_array($resp->responsecode, GtbConstants::SUCCESSFUL)) {
@@ -55,7 +55,8 @@ class GtbGateway implements DcrGatewayInterface
 
             return $callback([
                 'status'                => $status,
-                'response_message'      => $response_message,
+                'message'               => $response_message,
+                "gateway_message"       => null,
                 'requires_confirmation' => $requires_confirmation
             ]);
         }
@@ -74,12 +75,13 @@ class GtbGateway implements DcrGatewayInterface
 
         return $callback([
             'status'                => true,
-            'response_message'      => "Enter OTP sent to your phone",
+            'message'               => "Enter OTP sent to your phone",
+            "gateway_message"       => null,
             'requires_confirmation' => true
         ]);
     }
 
-    public function confirm(mixed $token, Transaction $transaction): array
+    public function confirm(mixed $token, Transaction $transaction, $callback): array
     {
 
         // Declare default error when response case is unhandled
@@ -106,10 +108,10 @@ class GtbGateway implements DcrGatewayInterface
 
         dd($resp);
 
-        return [
+        return $callback([
             'status' => $status,
             'response_message' => $response_message,
-        ];
+        ]);
     }
 
     public function refund(Transaction $transaction): array
