@@ -22,4 +22,6 @@ class ErrorCode
     const ATTEMPTED_EXCESS           = "ATTEMPTED_EXCESS_REFUND";
     const REFUND_ERROR               = "REFUND_ERROR";
     const REFUND_OF_REFUND           = "REFUND_OF_REFUND";
+    const MISSING_HEADER             = "MISSING_HEADER";
+    const INVALID_CREDENTIALS        = "INVALID_CREDENTIALS";
 }

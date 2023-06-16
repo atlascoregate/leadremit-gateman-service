@@ -10,20 +10,34 @@ use App\Http\Requests\ConfirmChargeRequest;
 
 class ConfirmationController extends Controller
 {
+    public function __construct()
+    {
+        $this->middleware('api.header');
+    }
+
     public function __invoke(ConfirmChargeRequest $request)
     {
-        $transaction = Transaction::getMerchantTransaction($request->merchant_uuid, $request->reference);
+        $transaction = Transaction::getMerchantTransaction($request->header('x-merchant-uuid'), $request->reference);
 
         $this->ensureTransactionProcessing($transaction->status);
 
-        $providerClass = ProviderFactory::createProvider($transaction->provider_cbn_code);
+        $providerClass = isProduction() ? ProviderFactory::resolveFromBin($transaction->bin) : ProviderFactory::ApiMockService();
 
-        $confirmed = $providerClass->confirm($request->token, $transaction);
+        $providerName = $providerClass->getProviderName();
+
+        $confirmed = $providerClass->confirm($request->token, $transaction,  function ($data) use ($providerName) {
+
+            return (isset($data['status']) &&
+                isset($data['message']) &&
+                isset($data['gateway_message'])) ?
+                $data :
+                __error("Invalid {$providerName} Gateway charge response", ErrorCode::IMPEMEMTATION_ERROR, 500);
+        });
 
         !$confirmed['status'] &&
-            __error($confirmed['response_message'], ErrorCode::CHARGE_CONFIRMATION_ERROR, 400);
+            __error($confirmed['message'], ErrorCode::CHARGE_CONFIRMATION_ERROR, 400);
 
-        return $this->ok($confirmed['response_message']);
+        return $this->ok($confirmed['message']);
     }
 
     private function ensureTransactionProcessing($status)

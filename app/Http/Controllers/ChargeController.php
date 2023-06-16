@@ -2,23 +2,30 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\ErrorCode;
 use App\Traits\HashTrait;
 use App\Traits\MoneyTrait;
-use App\Traits\DcrHelperTrait;
-use App\Models\Transaction;
 use App\Enums\CurrencyType;
+use App\Models\Transaction;
 use App\Enums\ResponseStatus;
 use App\Enums\TransactionType;
+use App\Traits\DcrHelperTrait;
 use App\Enums\TransactionStatus;
-use App\Enums\ErrorCode;
 use App\Factory\ProviderFactory;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Log;
 use App\Http\Requests\ChargeCardRequest;
+use App\Http\Resources\TransactionResource;
 
 class ChargeController extends Controller
 {
     use MoneyTrait, HashTrait, DcrHelperTrait;
+
+
+    public function __construct()
+    {
+        $this->middleware('api.header');
+    }
 
     /**
      * Charge a card 
@@ -34,7 +41,7 @@ class ChargeController extends Controller
 
         $bin = $this->extractCardBin($request->pan);
 
-        $providerClass = ProviderFactory::resolveFromBin($bin);
+        $providerClass = isProduction() ? ProviderFactory::resolveFromBin($bin) : ProviderFactory::ApiMockService();
 
         $providerName = $providerClass->getProviderName();
 
@@ -42,26 +49,35 @@ class ChargeController extends Controller
 
         $response = $providerClass->charge($transaction, function ($data) use ($providerName) {
 
-            return (isset($data['status']) &&
-                isset($data['message']) &&
-                isset($data['gateway_message']) &&
-                isset($data['requires_confirmation'])) ?
+            return (array_key_exists('status', $data) &&
+                array_key_exists('message', $data) &&
+                array_key_exists('gateway_message', $data) &&
+                array_key_exists('requires_confirmation', $data)) ?
                 $data :
                 __error("Invalid {$providerName} Gateway charge response", ErrorCode::IMPEMEMTATION_ERROR, 500);
         });
 
+        if (!$response['status']) {
 
-        !$response['status']
-            && __error($response['message'], ErrorCode::CHARGE_ERROR, 500);
+            $client_response = [
+                'status'                => ResponseStatus::ERROR,
+                'reference'             => $transaction->merchant_reference,
+                'message'               => $response['message'],
+                'gateway_message'       => $response['gateway_message'],
+                'requires_confirmation' => false,
+                'transaction'           => new TransactionResource($transaction)
+            ];
+        } else {
 
-        $client_response = [
-            'status'                => ResponseStatus::SUCCESS,
-            'reference'             => $transaction->merchant_reference,
-            'message'               => $response['message'],
-            'gateway_message'       => $response['gateway_message'],
-            'requires_confirmation' => $response['requires_confirmation'],
-            'provider'              => $transaction->provider,
-        ];
+            $client_response = [
+                'status'                => ResponseStatus::SUCCESS,
+                'reference'             => $transaction->merchant_reference,
+                'message'               => $response['message'],
+                'gateway_message'       => $response['gateway_message'],
+                'requires_confirmation' => $response['requires_confirmation'],
+                'transaction'           => new TransactionResource($transaction)
+            ];
+        }
 
         return $this->ok('Charge Attempted', $client_response);
     }
@@ -80,7 +96,7 @@ class ChargeController extends Controller
         return Transaction::create([
             'amount'             => $this->toSmallestUnit(CurrencyType::NIGERIA, $request->amount),
             'reference'          => $this->genUniqRef(),
-            'merchant_uuid'      => $request->merchant_uuid,
+            'merchant_uuid'      => $request->header('x-merchant-uuid'),
             'merchant_reference' => $request->reference,
             'bin'                => $this->extractCardBin($request->pan),
             'last4'              => $this->extractlast4($request->pan),
@@ -88,7 +104,6 @@ class ChargeController extends Controller
             'expiry_month'       => $request->expiry_month,
             'expiry_year'        => $request->expiry_year,
             'provider'           => $providerName,
-            'provider_cbn_code'  => $request->cbn_code,
             'type'               => TransactionType::COLLECTION,
             'status'             => TransactionStatus::INITIATED,
             'narration'          => $request->narration

@@ -88,17 +88,16 @@ class FcmbGateway implements DcrGatewayInterface
         ]);
     }
 
-    public function confirm(mixed $token, Transaction $transaction): array
+    public function confirm(mixed $token, Transaction $transaction, $callback): array
     {
         // Declare default error when response case is unhandled
         $status = false;
         $message = "An error occured while confirming card charge";
 
-
-        return [
+        return $callback([
             'status' => $status,
             'message' => $message,
-        ];
+        ]);
     }
 
     public function refund(Transaction $transaction): array

@@ -2,13 +2,19 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\ResponseStatus;
-use App\Http\Resources\TransactionResource;
 use App\Models\Transaction;
+use Illuminate\Http\Request;
+use App\Enums\ResponseStatus;
 use Illuminate\Http\JsonResponse;
+use App\Http\Resources\TransactionResource;
 
 class QueryController extends Controller
 {
+    public function __construct()
+    {
+        $this->middleware('api.header');
+    }
+
     /**
      * Queries a transaction
      * 
@@ -16,9 +22,11 @@ class QueryController extends Controller
      * @param Uuid $merchant_uuid
      * @return JsonResponse  
      */
-    public function __invoke($merchant_tranx_reference, $merchant_uuid): JsonResponse
+    public function __invoke(Request $request, $reference): JsonResponse
     {
-        $transaction = Transaction::getMerchantTransaction($merchant_uuid, $merchant_tranx_reference);
+        $merchant_uuid = $request->header('x-merchant-uuid');
+        
+        $transaction = Transaction::getMerchantTransaction($merchant_uuid, $reference);
 
         return $this->ok(ResponseStatus::SUCCESS, new TransactionResource($transaction));
     }

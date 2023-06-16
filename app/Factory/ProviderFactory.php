@@ -4,6 +4,7 @@ namespace App\Factory;
 
 use App\Enums\ErrorCode;
 use App\Enums\DcrProvider;
+use App\Mock\ServiceMocker;
 use Spatie\Valuestore\Valuestore;
 use Illuminate\Support\Facades\Log;
 use App\ThirdParty\Banks\Gtb\GtbGateway;
@@ -66,5 +67,11 @@ class ProviderFactory
 
             default => __error("No implementation for service", ErrorCode::NO_IMPLEMENTATION, 500)
         };
+    }
+
+    public static function ApiMockService() {
+
+        return new ServiceMocker;
+
     }
 }

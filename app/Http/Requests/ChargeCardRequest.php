@@ -34,10 +34,8 @@ class ChargeCardRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'merchant_uuid' => ['required', 'uuid'],
             'reference'     => ['required', 'string', 'min:10', 'max:60'],
             'amount'        => ['required', 'numeric', 'gt:0'],
-            'cbn_code'      => ['required', 'string'],
             'pan'           => ['required', 'numeric'],
             'narration'     => ['required', 'string'],
             'cvv'           => ['required', 'numeric'],

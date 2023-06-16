@@ -26,16 +26,15 @@ class TransactionResource extends JsonResource
             'reference' => $this->merchant_reference,
             'requires_confirmation' => boolval($this->requires_confirmation),
             'provider' => $this->provider,
-            'provider_cbn_code' => $this->provider_cbn_code,
             'card'     => [
                 'bin'   => $this->bin,
                 'last4' => $this->last4,
                 'expiry_month' => $this->expiry_month,
-                'expiry_year' => $this->expiry_year,
-                'authorization_token' => $this->authorization_token
+                'expiry_year' => $this->expiry_year
             ],
             'metadata' => (object) json_decode($this->metadata),
-            'created' => $this->created_at
+            'environment' => currentEnvironment(),
+            'created' => $this->created_at,
         ];
     }
 }

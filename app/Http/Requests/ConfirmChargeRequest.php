@@ -24,7 +24,6 @@ class ConfirmChargeRequest extends FormRequest
     public function rules(): array
     {
         return [
-            "merchant_uuid" => "required|uuid",
             "reference"     => "required|string",
             "token"         => "required"
         ];

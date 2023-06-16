@@ -2,6 +2,7 @@
 
 namespace App\Http;
 
+use App\Http\Middleware\ApiHeaderMiddleware;
 use App\Http\Middleware\ApiLogger;
 use Illuminate\Foundation\Http\Kernel as HttpKernel;
 use Laravel\Passport\Http\Middleware\CheckClientCredentials;
@@ -68,5 +69,6 @@ class Kernel extends HttpKernel
         'verified' => \Illuminate\Auth\Middleware\EnsureEmailIsVerified::class,
         'api.logger' => ApiLogger::class,
         'client' => CheckClientCredentials::class,
+        'api.header' => ApiHeaderMiddleware::class
     ];
 }

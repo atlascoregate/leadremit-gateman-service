@@ -13,7 +13,7 @@ interface DcrGatewayInterface
      * Charge the provider
      * 
      * @param Transaction $transaction
-     * @param callable $callback Ensures expected response
+     * @param callable $callback Enforces expected response
      * @return array
      */
     public function charge(Transaction $transaction, callable $callback): array;
@@ -23,10 +23,11 @@ interface DcrGatewayInterface
      * 
      * @param string|int $token
      * @param Transaction $transaction
+     *  @param callable $callback Enforces expected response
      * 
      * @return array
      */
-    public function confirm(mixed $token, Transaction $transaction): array;
+    public function confirm(mixed $token, Transaction $transaction, callable $callback): array;
 
     /**
      * Refund a successfully charged amount
