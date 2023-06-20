@@ -33,7 +33,6 @@ class TransactionFactory extends Factory
             'metadata' => json_encode([]),
             'local_metadata' => json_encode([]),
             'provider' => TransactionProvider::UBA,
-            'provider_cbn_code' => fake()->numberBetween(100, 999),
             'type' => TransactionType::COLLECTION,
             'requires_confirmation' => false,
             'error_message' => null

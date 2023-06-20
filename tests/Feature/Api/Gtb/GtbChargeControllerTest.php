@@ -45,12 +45,19 @@ class GtbChargeControllerTest extends TestCase
             'x-merchant-uuid' => $merchant->uuid
         ];
 
-
         $merchant_reference  = $this->genUniqRef();
         $amount_base         = 1000;
         $merchant_uuid       = fake()->uuid();
 
         Http::fake([
+            'neutrinoapi.net/bin-lookup' => Http::response([
+                "country" => "NIGERIA",
+                "country-code" => "NG",
+                "card-brand" => "MASTERCARD",
+                "issuer" => "GUARANTY TRUST BANK PLC",
+                "valid" => true,
+                "card-type" => "DEBIT",
+            ], 200, []),
             'dcr-java.gtb-encryption-1:8080/uniswitch/encrypt' => Http::response([
                 "message" => "n++MG2wSGf1a/qnCGqSX8Zvcr0h8WrzNDc2U8pCT9X7uG5/NLTzo7kI7QSU/i+SUh14wnhGQkhvdN9YZy9hdfibchqOUNYn4BeeVmwfYgIjxr7fZmiPOVLq+vHD1bw+WyUERTdV6XgP6myv3mwQRjRmlcqetjNapirHG5xC1cXlXLRiPPa1OF6zWxkyRl0SQvzLRp7l+jndTf6xuYCmYNLuXhkyB5LjqRUfvfOE+Qmu4CvjXsfDBvp7D0sqemGtoW7+YSLlFUrjvnpRVl7IgNg==", // Not required for mock test
             ], 200, []),

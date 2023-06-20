@@ -36,16 +36,20 @@ class ChargeController extends Controller
      */
     public function __invoke(ChargeCardRequest $request): JsonResponse
     {
-
         $this->enforceUniqueReference();
 
         $bin = $this->extractCardBin($request->pan);
 
-        $providerClass = isProduction() ? ProviderFactory::resolveFromBin($bin) : ProviderFactory::ApiMockService();
+        $factory = new ProviderFactory;
+
+        [$providerClass, $card] = isProduction() ? $factory->resolveFromBin($bin) : $factory->resolveFromBinMock();
 
         $providerName = $providerClass->getProviderName();
 
-        $transaction = $this->createTransaction($providerName);
+        $transaction = $this->createTransaction([
+            'card'         => $card,
+            'providerName' => $providerName,
+        ]);
 
         $response = $providerClass->charge($transaction, function ($data) use ($providerName) {
 
@@ -67,6 +71,7 @@ class ChargeController extends Controller
                 'requires_confirmation' => false,
                 'transaction'           => new TransactionResource($transaction)
             ];
+
         } else {
 
             $client_response = [
@@ -89,7 +94,7 @@ class ChargeController extends Controller
      * 
      * @return Transaction
      */
-    private function createTransaction(string $providerName): Transaction
+    private function createTransaction(array $opts): Transaction
     {
         $request = request();
 
@@ -103,10 +108,14 @@ class ChargeController extends Controller
             'metadata'           => $request->metadata,
             'expiry_month'       => $request->expiry_month,
             'expiry_year'        => $request->expiry_year,
-            'provider'           => $providerName,
+            'provider'           => $opts['providerName'],
             'type'               => TransactionType::COLLECTION,
             'status'             => TransactionStatus::INITIATED,
-            'narration'          => $request->narration
+            'narration'          => $request->narration,
+            'card_issuer'        => $opts['card']['card_issuer'],
+            'card_brand'         => $opts['card']['card_brand'],
+            'card_type'          => $opts['card']['card_type'],
+            'card_country_code'  => $opts['card']['card_country_code']
         ]);
     }
 }

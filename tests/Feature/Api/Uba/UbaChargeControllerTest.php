@@ -48,7 +48,14 @@ class UbaChargeControllerTest extends TestCase
         $merchant_uuid       = fake()->uuid();
         $provider_identifier = Str::random(10);
 
-        Http::fake([
+        Http::fake(['neutrinoapi.net/bin-lookup' => Http::response([
+                "country" => "NIGERIA",
+                "country-code" => "NG",
+                "card-brand" => "MASTERCARD",
+                "issuer" => "UNITED BANK FOR AFRICA PLC",
+                "valid" => true,
+                "card-type" => "DEBIT",
+            ], 200, []),
             'onuscards.ubagroup.com/api/charge' => Http::response([
                 "response"                       => [
                     "response_code"              => "V0",

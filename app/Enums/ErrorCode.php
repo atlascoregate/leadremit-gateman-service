@@ -24,4 +24,5 @@ class ErrorCode
     const REFUND_OF_REFUND           = "REFUND_OF_REFUND";
     const MISSING_HEADER             = "MISSING_HEADER";
     const INVALID_CREDENTIALS        = "INVALID_CREDENTIALS";
+    const CANNOT_RESOLVE_BIN         = "CANNOT_RESOLVE_BIN";
 }

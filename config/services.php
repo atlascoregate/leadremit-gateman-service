@@ -29,8 +29,10 @@ return [
         'key' => env('AWS_ACCESS_KEY_ID'),
         'secret' => env('AWS_SECRET_ACCESS_KEY'),
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
+    ],
+    'neutrino' => [
+        'base_url' => env('NEUTRINO_BASE_URL'),
+        'user_id'  => env('NEUTRINO_USER_ID'),
+        'api_key'  => env('NEUTRINO_API_KEY'),
     ]
-
-
-
 ];

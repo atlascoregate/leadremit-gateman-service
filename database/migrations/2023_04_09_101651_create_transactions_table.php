@@ -25,6 +25,10 @@ return new class extends Migration
             $table->string('last4')->nullable();
             $table->string('expiry_month')->nullable();
             $table->string('expiry_year')->nullable();
+            $table->string('card_issuer')->nullable();
+            $table->string('card_brand')->nullable();
+            $table->string('card_type')->nullable();
+            $table->string('card_country_code')->nullable();
             $table->string('authorization_token')->nullable()->comment("This card can be charged in the future by using this token");
             $table->string('narration')->nullable();
             $table->json('metadata');

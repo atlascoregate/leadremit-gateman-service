@@ -19,9 +19,15 @@ class ConfirmationController extends Controller
     {
         $transaction = Transaction::getMerchantTransaction($request->header('x-merchant-uuid'), $request->reference);
 
+        dd($transaction);
+
         $this->ensureTransactionProcessing($transaction->status);
 
-        $providerClass = isProduction() ? ProviderFactory::resolveFromBin($transaction->bin) : ProviderFactory::ApiMockService();
+        $factory = new ProviderFactory;
+
+        $providerClass = isProduction() ? $factory->resolveFromProvider($transaction->bin) : $factory->resolveFromProviderMock();
+
+        dd($providerClass);
 
         $providerName = $providerClass->getProviderName();
 

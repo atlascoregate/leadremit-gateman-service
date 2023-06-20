@@ -54,6 +54,14 @@ class FcmbChargeControllerTest extends TestCase
 
 
         Http::fake([
+            'neutrinoapi.net/bin-lookup' => Http::response([
+                "country" => "NIGERIA",
+                "country-code" => "NG",
+                "card-brand" => "MASTERCARD",
+                "issuer" => "FIRST CITY MONUMENT BANK PLC",
+                "valid" => true,
+                "card-type" => "DEBIT",
+            ], 200, []),
             'devapi.fcmb.com/CardonWeb-clone/CardOnWeb/v1/b2cCardVerification' => Http::response([
                 "data" => [
                     "token" => "0D2F503D2DE64ADEBADF060BAF26F4A0",

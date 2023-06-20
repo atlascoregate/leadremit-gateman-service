@@ -3,6 +3,7 @@
 namespace Tests\Feature\Api\Gtb;
 
 use Tests\TestCase;
+use App\Models\Merchant;
 use App\Traits\HashTrait;
 use App\Enums\DcrProvider;
 use App\Models\Transaction;
@@ -24,15 +25,24 @@ class GtbConfirmControllerTest extends TestCase
         Http::preventStrayRequests();
     }
 
-    public function test_can_confirm_transaction_successfully()
+    public function test_confirm_transaction_ok()
     {
+
+        putenv('API_ENVIRONMENT=production');
 
         Passport::actingAsClient(
             Client::factory()->create(),
             ['api_only']
         );
 
-        $merchant_reference  = $this->genUniqRef();
+        $merchant = Merchant::factory()->create();
+
+        $headers = [
+            'x-api-key'       => $merchant->live_key,
+            'x-merchant-uuid' => $merchant->uuid
+        ];
+
+        $merchant_reference  = $merchant->uuid;
         $amount_unit         = 100000;
         $merchant_uuid       = fake()->uuid();
         $provider_identifier = Str::random(10);
@@ -50,7 +60,6 @@ class GtbConfirmControllerTest extends TestCase
             'bin'                   => $bin,
             'last4'                 => $last4,
             'amount'                => $amount_unit,
-            'provider_cbn_code'     => "050",
             'provider'              => DcrProvider::GTB,
             'local_metadata'        => json_encode(['pan' => $pan, 'cvv' => $cvv]),
             'requires_confirmation' => true
@@ -87,7 +96,7 @@ class GtbConfirmControllerTest extends TestCase
             "token"         => "123456"
         ];
 
-        $response = $this->postJson('/api/confirm', $payload);
+        $response = $this->postJson('/api/confirm', $payload, $headers);
 
         dd($response->content());
 
