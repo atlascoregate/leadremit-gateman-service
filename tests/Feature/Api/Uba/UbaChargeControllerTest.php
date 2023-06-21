@@ -19,6 +19,15 @@ class UbaChargeControllerTest extends TestCase
 
     protected $uba_pan =  "5311651000000002";
 
+    protected $resolved_bin = [
+        "country" => "NIGERIA",
+        "country-code" => "NG",
+        "card-brand" => "MASTERCARD",
+        "issuer" => "UNITED BANK FOR AFRICA PLC",
+        "valid" => true,
+        "card-type" => "DEBIT",
+    ];
+
     public function setUp(): void
     {
         parent::setUp();
@@ -48,14 +57,8 @@ class UbaChargeControllerTest extends TestCase
         $merchant_uuid       = fake()->uuid();
         $provider_identifier = Str::random(10);
 
-        Http::fake(['neutrinoapi.net/bin-lookup' => Http::response([
-                "country" => "NIGERIA",
-                "country-code" => "NG",
-                "card-brand" => "MASTERCARD",
-                "issuer" => "UNITED BANK FOR AFRICA PLC",
-                "valid" => true,
-                "card-type" => "DEBIT",
-            ], 200, []),
+        Http::fake([
+            'neutrinoapi.net/bin-lookup' => Http::response($this->resolved_bin, 200, []),
             'onuscards.ubagroup.com/api/charge' => Http::response([
                 "response"                       => [
                     "response_code"              => "V0",
@@ -97,22 +100,7 @@ class UbaChargeControllerTest extends TestCase
                     "reference" => $merchant_reference,
                     "message" => "Charge request successful",
                     "gateway_message" => "Press the white button on your UBA token and type the transaction code generated",
-                    "requires_confirmation" => true,
-                    "transaction" => [
-                        "status" => "processing",
-                        "amount" => $amount_base,
-                        "reference" => $merchant_reference,
-                        "requires_confirmation" => true,
-                        "provider" => "UBA",
-                        "card" => [
-                            "bin" => "531165",
-                            "last4" => "0002",
-                            "expiry_month" => "05",
-                            "expiry_year" => "30"
-                        ],
-                        "metadata" => ["hello" => "world"],
-                        "environment" => "Live"
-                    ]
+                    "requires_confirmation" => true
                 ]
             ]);
 
@@ -149,6 +137,7 @@ class UbaChargeControllerTest extends TestCase
         $amount_unit         = 100000;
 
         Http::fake([
+            'neutrinoapi.net/bin-lookup' => Http::response($this->resolved_bin, 200, []),
             'onuscards.ubagroup.com/api/charge' => Http::response([
                 "error" => [
                     "cause"    => "CONFLICT",
@@ -179,22 +168,7 @@ class UbaChargeControllerTest extends TestCase
                     "reference" => $merchant_reference,
                     "message" => "An error occured while attempting charge",
                     "gateway_message" => "Reference: \"custom_reference\" conflicts with an existing transaction",
-                    "requires_confirmation" => false,
-                    "transaction" => [
-                        "status" => "failed",
-                        "amount" => $amount_base,
-                        "reference" => $merchant_reference,
-                        "requires_confirmation" => false,
-                        "provider" => "UBA",
-                        "card" => [
-                            "bin" => "531165",
-                            "last4" => "0002",
-                            "expiry_month" => "05",
-                            "expiry_year" => "30"
-                        ],
-                        "metadata" => [],
-                        "environment" => "Live"
-                    ]
+                    "requires_confirmation" => false
                 ]
             ]);
 
@@ -235,6 +209,7 @@ class UbaChargeControllerTest extends TestCase
         $gateway_failure_message = "Error occured while processing your request";
 
         Http::fake([
+            'neutrinoapi.net/bin-lookup' => Http::response($this->resolved_bin, 200, []),
             'onuscards.ubagroup.com/api/charge' => Http::response([
                 "response"                       => [
                     "response_code"              => "XX",
@@ -272,22 +247,7 @@ class UbaChargeControllerTest extends TestCase
                     "reference" => $merchant_reference,
                     "message" => "Unable to complete charge",
                     "gateway_message" => $gateway_failure_message,
-                    "requires_confirmation" => false,
-                    "transaction" => [
-                        "status" => "failed",
-                        "amount" => $amount_base,
-                        "reference" => $merchant_reference,
-                        "requires_confirmation" => false,
-                        "provider" => "UBA",
-                        "card" => [
-                            "bin" => "531165",
-                            "last4" => "0002",
-                            "expiry_month" => "05",
-                            "expiry_year" => "30"
-                        ],
-                        "metadata" => [],
-                        "environment" => "Live"
-                    ]
+                    "requires_confirmation" => false
                 ]
             ]);
 

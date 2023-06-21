@@ -45,7 +45,7 @@ class ChargeControllerBaseTest extends TestCase
 
         Transaction::factory()->create([
             'merchant_reference' => $merchant_reference,
-            'merchant_uuid'      => $merchant_uuid
+            'merchant_uuid'      => $merchant->uuid
         ]);
 
         $payload = [

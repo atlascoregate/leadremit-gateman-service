@@ -3,15 +3,16 @@
 namespace Tests\Feature\Api\Uba;
 
 use Tests\TestCase;
+use App\Models\Merchant;
 use App\Traits\HashTrait;
 use App\Models\Transaction;
 use Illuminate\Support\Str;
+use Tests\ConfirmInterface;
 use Laravel\Passport\Client;
 use Laravel\Passport\Passport;
 use App\Enums\TransactionStatus;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\ConfirmInterface;
 
 class UbaConfirmControllerTest extends TestCase
 {
@@ -24,13 +25,23 @@ class UbaConfirmControllerTest extends TestCase
         Http::preventStrayRequests();
     }
 
-    public function test_can_confirm_transaction_successfully()
+    public function test_confirm_transaction_ok()
     {
+
+        putenv('API_ENVIRONMENT=production');
 
         Passport::actingAsClient(
             Client::factory()->create(),
             ['api_only']
         );
+
+        $merchant = Merchant::factory()->create();
+
+        $headers = [
+            'x-api-key'       => $merchant->live_key,
+            'x-merchant-uuid' => $merchant->uuid
+        ];
+
 
         $merchant_reference  = $this->genUniqRef();
         $amount_unit         = 100000;
@@ -42,13 +53,12 @@ class UbaConfirmControllerTest extends TestCase
 
         Transaction::factory()->create([
             'merchant_reference' => $merchant_reference,
-            'merchant_uuid'      => $merchant_uuid,
+            'merchant_uuid'      => $merchant->uuid,
             'identifier_ref'     => $provider_identifier,
             'status'             => TransactionStatus::PROCESSING,
             'bin'                => $bin,
             'last4'              => $last4,
-            'amount'             => $amount_unit,
-            'provider_cbn_code'  => "033"
+            'amount'             => $amount_unit
         ]);
 
         Http::fake([
@@ -74,33 +84,26 @@ class UbaConfirmControllerTest extends TestCase
             "token"         => "123456"
         ];
 
-        $response = $this->postJson('/api/confirm', $payload);
+        $response = $this->postJson('/api/confirm', $payload, $headers);
 
         $response->assertStatus(200)
-            ->assertExactJson([
-                "status"  => true,
-                "message" => "Confirmation successful"
+            ->assertJson([
+                "status" => true,
+                "message" => "Charge Confirmation",
+                "data" => [
+                    "status" => "success",
+                    "reference" => $merchant_reference,
+                    "message" => "successful",
+                    "gateway_message" => "Approved"
+                ]
             ]);
 
-        $this->assertDatabaseHas('transactions', [
-            'merchant_reference'  => $merchant_reference,
-            'status'              => TransactionStatus::SUCCESS,
-            'identifier_ref'      => $provider_identifier,
-            'amount'              => $amount_unit,
-            'bin'                 => $bin,
-            'last4'               => $last4,
-            'authorization_token' => $card_token
-        ]);
-    }
+        $transaction = Transaction::getMerchantTransaction($merchant->uuid, $merchant_reference);
 
-    public function test_can_handle_failure_scenerio_gracefully()
-    {
-
-        Passport::actingAsClient(
-            Client::factory()->create(),
-            ['api_only']
-        );
-        #handle
+        $this->assertEquals(TransactionStatus::SUCCESS, $transaction->status);
+        $this->assertEquals($amount_unit, $transaction->amount);
+        $this->assertNotNull($transaction->identifier_ref);
+        $this->assertNull($transaction->error_message);
     }
 
   

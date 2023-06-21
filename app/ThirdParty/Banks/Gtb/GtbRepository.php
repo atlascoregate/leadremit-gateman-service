@@ -38,23 +38,24 @@ class GtbRepository
         ])->baseUrl(Utility::throwFalsey($gtb_config['base_url']));
     }
 
-    /**
-     * Sends token to user associated with PAN
-     */
     public function getToken(array $payload)
+    {
+        return $this->encryptAndDecrypt($payload, self::GET_TOKEN);
+    }
+
+    public function validate($payload)
+    {
+        return $this->encryptAndDecrypt($payload, self::CHARGE);
+    }
+
+    private function encryptAndDecrypt($payload, $endpoint)
     {
         $encryptionClass = new GtbEncryption();
 
         $encrypted = $encryptionClass->encrypt($payload);
 
-        $encrypted_response = $this->postRequest(self::GET_TOKEN,["data" => $encrypted]);
+        $encrypted_response = $this->postRequest($endpoint, ["data" => $encrypted]);
 
         return json_decode($encryptionClass->decrypt($encrypted_response));
     }
-
-    public function validate($payload)
-    {
-        return $this->postRequest(self::CHARGE, $payload);
-    }
-
 }

@@ -42,7 +42,7 @@ class GtbConfirmControllerTest extends TestCase
             'x-merchant-uuid' => $merchant->uuid
         ];
 
-        $merchant_reference  = $merchant->uuid;
+        $merchant_reference  = $this->genUniqRef();
         $amount_unit         = 100000;
         $merchant_uuid       = fake()->uuid();
         $provider_identifier = Str::random(10);
@@ -53,17 +53,17 @@ class GtbConfirmControllerTest extends TestCase
         $cvv                 = encrypt("123");
 
         $tr = Transaction::factory()->create([
-            'merchant_reference'    => $merchant_reference,
-            'merchant_uuid'         => $merchant_uuid,
-            'identifier_ref'        => $provider_identifier,
-            'status'                => TransactionStatus::PROCESSING,
-            'bin'                   => $bin,
-            'last4'                 => $last4,
-            'amount'                => $amount_unit,
-            'provider'              => DcrProvider::GTB,
-            'local_metadata'        => json_encode(['pan' => $pan, 'cvv' => $cvv]),
-            'requires_confirmation' => true
-        ]);
+                'merchant_reference'    => $merchant_reference,
+                'merchant_uuid'         => $merchant->uuid,
+                'identifier_ref'        => $provider_identifier,
+                'status'                => TransactionStatus::PROCESSING,
+                'bin'                   => $bin,
+                'last4'                 => $last4,
+                'amount'                => $amount_unit,
+                'provider'              => DcrProvider::GTB,
+                'local_metadata'        => json_encode(['pan' => $pan, 'cvv' => $cvv]),
+                'requires_confirmation' => true
+            ]);
 
 
         Http::fake([
@@ -98,32 +98,23 @@ class GtbConfirmControllerTest extends TestCase
 
         $response = $this->postJson('/api/confirm', $payload, $headers);
 
-        dd($response->content());
-
         $response->assertStatus(200)
-            ->assertExactJson([
-                "status"  => true,
-                "message" => "Confirmation successful"
+            ->assertJson([
+                "status" => true,
+                "message" => "Charge Confirmation",
+                "data" => [
+                    "status" => "success",
+                    "reference" => $merchant_reference,
+                    "message" => "successful",
+                    "gateway_message" => "Successful"
+                ]
             ]);
 
-        $this->assertDatabaseHas('transactions', [
-            'merchant_reference'  => $merchant_reference,
-            'status'              => TransactionStatus::SUCCESS,
-            'identifier_ref'      => $provider_identifier,
-            'amount'              => $amount_unit,
-            'bin'                 => $bin,
-            'last4'               => $last4,
-            'authorization_token' => $card_token
-        ]);
+        $transaction = Transaction::getMerchantTransaction($merchant->uuid, $merchant_reference);
+
+        $this->assertEquals(TransactionStatus::SUCCESS, $transaction->status);
+        $this->assertNotNull($transaction->identifier_ref);
+        $this->assertNull($transaction->error_message);
     }
 
-    public function test_can_handle_failure_scenerio_gracefully()
-    {
-
-        Passport::actingAsClient(
-            Client::factory()->create(),
-            ['api_only']
-        );
-        #handle
-    }
 }

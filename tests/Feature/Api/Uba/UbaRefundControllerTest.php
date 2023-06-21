@@ -4,6 +4,7 @@ namespace Tests\Feature\Api\Uba;
 
 use Tests\TestCase;
 use App\Enums\ErrorCode;
+use App\Models\Merchant;
 use App\Traits\HashTrait;
 use App\Models\Transaction;
 use Illuminate\Support\Str;
@@ -30,10 +31,20 @@ class UbaRefundControllerTest extends TestCase
 
     public function test_can_refund_amount_successfully()
     {
+        putenv('API_ENVIRONMENT=production');
+
         Passport::actingAsClient(
             Client::factory()->create(),
             ['api_only']
         );
+
+        $merchant = Merchant::factory()->create();
+
+        $headers = [
+            'x-api-key'       => $merchant->live_key,
+            'x-merchant-uuid' => $merchant->uuid
+        ];
+
 
         $merchant_reference  = $this->genUniqRef();
         $amount_base         = 1000;

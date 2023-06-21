@@ -68,8 +68,7 @@ class ChargeController extends Controller
                 'reference'             => $transaction->merchant_reference,
                 'message'               => $response['message'],
                 'gateway_message'       => $response['gateway_message'],
-                'requires_confirmation' => false,
-                'transaction'           => new TransactionResource($transaction)
+                'requires_confirmation' => false
             ];
 
         } else {
@@ -79,8 +78,7 @@ class ChargeController extends Controller
                 'reference'             => $transaction->merchant_reference,
                 'message'               => $response['message'],
                 'gateway_message'       => $response['gateway_message'],
-                'requires_confirmation' => $response['requires_confirmation'],
-                'transaction'           => new TransactionResource($transaction)
+                'requires_confirmation' => $response['requires_confirmation']
             ];
         }
 

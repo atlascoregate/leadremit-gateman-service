@@ -84,10 +84,6 @@ class GtbGateway implements DcrGatewayInterface
     public function confirm(mixed $token, Transaction $transaction, $callback): array
     {
 
-        // Declare default error when response case is unhandled
-        $status = false;
-        $response_message = "An error occured while confirming card charge";
-
         $local_metadata = json_decode($transaction->local_metadata);
 
         $aes = new AesEncryption();
@@ -95,7 +91,7 @@ class GtbGateway implements DcrGatewayInterface
         $pan    = $aes->decrypt($local_metadata->pan);
         $cvv    = $aes->decrypt($local_metadata->cvv);
         $expiry = $transaction->expiry_month . $transaction->expiry_year;
-        $amount = $transaction->amount; // TODO: fix this
+        $amount = $this->formatAmount($transaction->amount);
 
         $payload = array_merge($this->getConfirmPayload(), [
             "pan"            => $pan,
@@ -106,12 +102,33 @@ class GtbGateway implements DcrGatewayInterface
 
         $resp = $this->repository->validate($payload);
 
-        dd($resp);
+        if (!in_array($resp->responsecode, GtbConstants::SUCCESSFUL)) {
+
+            $transaction->status = TransactionStatus::FAILED;
+            $transaction->error_message = $resp->responsemessage;
+            $transaction->save();
+
+            return $callback([
+                'status' => false,
+                'message' => 'failed',
+                'gateway_message' => $resp->responsemessage
+            ]);
+        }
+
+
+        $transaction->status = TransactionStatus::SUCCESS;
+        $transaction->save();
 
         return $callback([
-            'status' => $status,
-            'response_message' => $response_message,
+            'status' => true,
+            'message' => 'successful',
+            'gateway_message' => $resp->responsemessage
         ]);
+    }
+
+    public function formatAmount($amount)
+    {
+        return $amount;  // TODO: fix this
     }
 
     public function refund(Transaction $transaction): array

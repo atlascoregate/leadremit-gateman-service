@@ -95,22 +95,7 @@ class FcmbChargeControllerTest extends TestCase
                     "reference" => $merchant_reference,
                     "message" => "Enter OTP sent to your phone/email",
                     "gateway_message" => "Operation was successful",
-                    "requires_confirmation" => true,
-                    "transaction" => [
-                        "status" => "processing",
-                        "amount" => $amount_base,
-                        "reference" => $merchant_reference,
-                        "requires_confirmation" => true,
-                        "provider" => "FCMB",
-                        "card" => [
-                            "bin" => "467875",
-                            "last4" => "6751",
-                            "expiry_month" => "05",
-                            "expiry_year" => "30"
-                        ],
-                        "metadata" => [],
-                        "environment" => "Live"
-                    ]
+                    "requires_confirmation" => true
                 ]
             ]);
 

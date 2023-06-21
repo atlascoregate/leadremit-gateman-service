@@ -93,7 +93,7 @@ class UbaGateway implements DcrGatewayInterface
                         break;
 
                     case UbaConstants::REQUIRES_CONFIRMATION:
-    
+
                         $transaction->identifier_ref = $charge->response->transaction_number;
                         $transaction->status = TransactionStatus::PROCESSING;
                         $transaction->requires_confirmation = true;
@@ -110,7 +110,6 @@ class UbaGateway implements DcrGatewayInterface
 
                         break;
                 }
-
             } else {
 
                 $response_message = $charge->response->response_message;
@@ -127,7 +126,6 @@ class UbaGateway implements DcrGatewayInterface
                     'gateway_message' => $response_message,
                     'requires_confirmation' => false
                 ]);
-
             }
         }
 
@@ -145,51 +143,80 @@ class UbaGateway implements DcrGatewayInterface
 
     public function confirm(mixed $token, Transaction $transaction, $callback): array
     {
-        // Declare default error when response case is unhandled
-        $status = false;
-        $response_message = "An error occured while confirming card charge";
+
+        Log::debug(sprintf("Attempting charge confirmation for transaction UUID %s with %s", $transaction->uuid, $this->getProviderName()));
+
 
         $payload = [
             "transaction_number" => (int) $transaction->identifier_ref,
             "OTP" => $token,
         ];
 
-        $confirm = $this->repository->validate($payload);
+        $confirm = $this->repository->validate($payload)->body();
 
-        if (isset($confirm->response) && isset($confirm->response->response_code)) {
+        $confirm = json_decode($confirm);
 
-            switch ($confirm->response->response_code) {
-                case UbaConstants::SUCCESSFUL:
+        Log::debug(sprintf("Transaction with UUID %s charge confirmation response: \n %s", $transaction->uuid, json_encode($confirm)));
 
-                    $status = true;
-                    $response_message = "Confirmation successful";
+        if (isset($confirm->error->messages) && is_array($confirm->error->messages)) {
 
-                    $this->handleSuccessfulChargeCase($confirm, $transaction);
+            $transaction->status = TransactionStatus::FAILED;
+            $transaction->error_message = join(',', $confirm->error->messages);
+            $transaction->save();
 
-                    break;
+            Log::error(sprintf("Transaction with UUID %s marked as failed", $transaction->uuid));
 
+            return $callback([
+                'status' => false,
+                'message' => "An error occured while attempting confirmation",
+                'gateway_message' => $confirm->error->messages[0]
+            ]);
+        }
 
-                default:
-                    $status = false;
-                    $response_message = $confirm->response->response_message;
+        // Check if the response contains the necessary response code
+        if (isset($confirm->response->response_code)) {
 
-                    $this->handleTransactionFailure($response_message, $transaction);
-                    break;
-            }
-        } else {
+            // Check if the response code indicates a successful transaction
+            if ($confirm->response->response_code === UbaConstants::SUCCESSFUL) {
 
-            // probably encountered an error from UBA, lets check for error key 
+                $transaction->status = TransactionStatus::SUCCESS;
+                $transaction->save();
 
-            if (isset($confirm->error) && isset($confirm->error->messages)) {
+                Log::error(sprintf("Transaction with UUID %s marked as success", $transaction->uuid));
 
-                $status = false;
-                $response_message = $confirm->error->messages[0];
+                return $callback([
+                    'status' => true,
+                    'message' => "successful",
+                    'gateway_message' => $confirm->response->response_message
+                ]);
+
+            } else {
+
+                $response_message = $confirm->response->response_message;
+
+                $transaction->status = TransactionStatus::FAILED;
+                $transaction->error_message = $response_message;
+                $transaction->save();
+
+                Log::error(sprintf("Transaction with UUID %s marked as failed", $transaction->uuid), ['Gateway message' => $response_message]);
+
+                return $callback([
+                    'status' => false,
+                    'message' => "Unable to complete charge",
+                    'gateway_message' => $response_message
+                ]);
             }
         }
 
+        $transaction->status = TransactionStatus::FAILED;
+        $transaction->error_message = "An unknown error occured while attempting charge";
+        $transaction->save();
+
         return $callback([
-            'status' => $status,
-            'response_message' => $response_message,
+            'status' => false,
+            'message' => "An error occured while attempting charge",
+            'gateway_message' => null,
+            'requires_confirmation' => false
         ]);
     }
 

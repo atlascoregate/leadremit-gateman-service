@@ -101,22 +101,7 @@ class GtbChargeControllerTest extends TestCase
                     "reference" => $merchant_reference,
                     "message" => "Enter OTP sent to your phone",
                     "gateway_message" => null,
-                    "requires_confirmation" => true,
-                    "transaction" => [
-                        "status" => "processing",
-                        "amount" => $amount_base,
-                        "reference" => $merchant_reference,
-                        "requires_confirmation" => true,
-                        "provider" => "GTB",
-                        "card" => [
-                            "bin" => "532732",
-                            "last4" => "6751",
-                            "expiry_month" => "05",
-                            "expiry_year" => "30"
-                        ],
-                        "metadata" => [],
-                        "environment" => "Live"
-                    ]
+                    "requires_confirmation" => true
                 ]
             ]);
 
