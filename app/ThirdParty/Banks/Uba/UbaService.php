@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Http;
 use App\Traits\HttpRequestHelperTrait;
 
 
-class UbaRepository
+class UbaService
 {
     use HttpRequestHelperTrait;
 

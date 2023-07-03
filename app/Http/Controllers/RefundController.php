@@ -19,6 +19,14 @@ use App\Http\Requests\RefundChargeRequest;
 class RefundController extends Controller
 {
     use MoneyTrait, DcrHelperTrait;
+
+
+    public function __construct()
+    {
+        $this->middleware('api.header');
+    }
+
+
     /**
      * Refunds a transaction
      * 
@@ -28,8 +36,8 @@ class RefundController extends Controller
      */
     public function __invoke(RefundChargeRequest $request): JsonResponse
     {
-
-        $transaction = Transaction::getMerchantTransaction($request->merchant_uuid, $request->tranx_reference);
+        
+        $transaction = Transaction::getMerchantTransaction($request->header('x-merchant-uuid'), $request->tranx_reference);
 
         $this->enforceUniqueReference();
 
@@ -39,9 +47,21 @@ class RefundController extends Controller
 
         $this->validateRefundAmount($transaction);
 
-        $providerClass = ProviderFactory::createProvider($transaction->provider_cbn_code);
+        $factory = new ProviderFactory;
 
-        $refundResponse = $providerClass->refund($transaction);
+        $providerClass = isProduction() ? $factory->resolveFromProvider($transaction->provider) : $factory->resolveFromProviderMock();
+
+        $providerName = $providerClass->getProviderName();
+
+        $refundResponse = $providerClass->refund($transaction, function($data)  use ($providerName) {
+
+            return (array_key_exists('status', $data) &&
+                array_key_exists('message', $data) && 
+                array_key_exists('gateway_message', $data) && 
+                array_key_exists('refund_transaction', $data)) ?
+                $data :
+                 __error("Invalid {$providerName} Gateway refund response", ErrorCode::IMPEMEMTATION_ERROR, 500);
+        });
 
         return $this->handleRefundResponse($refundResponse, $transaction);
     }
@@ -127,4 +147,6 @@ class RefundController extends Controller
         ($request_amount > $maximum_refundable)
             && __error("Maximum refundable amount is {$maximum_refundable_base_unit}", ErrorCode::ATTEMPTED_EXCESS, 400);
     }
+
+    
 }

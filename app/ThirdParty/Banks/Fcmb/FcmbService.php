@@ -6,7 +6,7 @@ use App\Utilities\Utility;
 use Illuminate\Support\Facades\Http;
 use App\Traits\HttpRequestHelperTrait;
 
-class FcmbRepository
+class FcmbService
 {
 
     use HttpRequestHelperTrait;

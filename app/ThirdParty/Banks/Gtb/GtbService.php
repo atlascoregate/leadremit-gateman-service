@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Http;
 use App\Traits\HttpRequestHelperTrait;
 use App\ThirdParty\Banks\Gtb\GtbEncryption;
 
-class GtbRepository
+class GtbService
 {
     use HttpRequestHelperTrait;
 

@@ -5,16 +5,15 @@ namespace App\Factory;
 use App\Enums\ErrorCode;
 use App\Enums\DcrProvider;
 use App\Mock\ServiceMocker;
-use Spatie\Valuestore\Valuestore;
+use App\ThirdParty\Neutrino;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Redis;
 use App\ThirdParty\Banks\Gtb\GtbGateway;
 use App\ThirdParty\Banks\Uba\UbaGateway;
 use App\ThirdParty\Banks\Fcmb\FcmbGateway;
-use App\ThirdParty\Banks\Gtb\GtbRepository;
-use App\ThirdParty\Banks\Uba\UbaRepository;
-use App\ThirdParty\Banks\Fcmb\FcmbRepository;
-use App\ThirdParty\Neutrino;
+use App\ThirdParty\Banks\Gtb\GtbService;
+use App\ThirdParty\Banks\Uba\UbaService;
+use App\ThirdParty\Banks\Fcmb\FcmbService;
 
 class ProviderFactory
 {
@@ -85,14 +84,14 @@ class ProviderFactory
      * @param string $bankName accronym
      * 
      * @return PaymentGateway The payment gateway provider instance.
-     * @throws CustomException If an un implementented bank CBN code is provided.
+     * @throws CustomException If an un-implementented bank CBN code is provided.
      */
     public function resolveFromProvider($bankName)
     {
         return match ($bankName) {
-            DcrProvider::UBA  => new UbaGateway(new UbaRepository),
-            DcrProvider::GTB  => new GtbGateway(new GtbRepository),
-            DcrProvider::FCMB => new FcmbGateway(new FcmbRepository),
+            DcrProvider::UBA  => new UbaGateway(new UbaService),
+            DcrProvider::GTB  => new GtbGateway(new GtbService),
+            DcrProvider::FCMB => new FcmbGateway(new FcmbService),
 
                 # Register more providers here ...
 

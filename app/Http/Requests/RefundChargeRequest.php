@@ -34,7 +34,6 @@ class RefundChargeRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'merchant_uuid'   => ['required', 'uuid'],
             'tranx_reference' => ['required', 'string'],
             'reference'       => ['required', 'string'],
             'amount'          => ['required', 'numeric', 'gt:0'],

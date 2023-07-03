@@ -18,7 +18,7 @@ class FcmbGateway implements DcrGatewayInterface
     use MoneyTrait, HashTrait;
 
     public function __construct(
-        protected FcmbRepository $repository
+        protected FcmbService $repository
     ) {
     }
 

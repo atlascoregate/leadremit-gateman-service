@@ -13,7 +13,7 @@ use App\Enums\TransactionStatus;
 use App\Enums\DcrProviderBankMap;
 use Illuminate\Support\Facades\Log;
 use App\Interface\DcrGatewayInterface;
-use Illuminate\Support\Facades\App;
+use App\ThirdParty\Banks\Uba\UbaConstants;
 
 class UbaGateway implements DcrGatewayInterface
 {
@@ -28,7 +28,7 @@ class UbaGateway implements DcrGatewayInterface
     protected $merchant_category_code = "5133";
 
     public function __construct(
-        protected UbaRepository $repository
+        protected UbaService $service
     ) {
     }
 
@@ -45,7 +45,7 @@ class UbaGateway implements DcrGatewayInterface
     {
         Log::debug(sprintf("Attempting charge for transaction UUID %s with %s", $transaction->uuid, $this->getProviderName()));
 
-        $charge = $this->repository->charge($this->getChargePayload($transaction));
+        $charge = $this->service->charge($this->getChargePayload($transaction));
 
         $charge = json_decode($charge->body());
 
@@ -152,7 +152,7 @@ class UbaGateway implements DcrGatewayInterface
             "OTP" => $token,
         ];
 
-        $confirm = $this->repository->validate($payload)->body();
+        $confirm = $this->service->validate($payload)->body();
 
         $confirm = json_decode($confirm);
 
@@ -189,7 +189,6 @@ class UbaGateway implements DcrGatewayInterface
                     'message' => "successful",
                     'gateway_message' => $confirm->response->response_message
                 ]);
-
             } else {
 
                 $response_message = $confirm->response->response_message;
@@ -220,9 +219,11 @@ class UbaGateway implements DcrGatewayInterface
         ]);
     }
 
-    public function refund(Transaction $transaction)
+    public function refund(Transaction $transaction, $callback)
     {
         $request = request();
+
+        Log::debug(sprintf("Attempting refund of %s for transaction  %s using %s", $request->amount, $transaction->uuid, $this->getProviderName()));
 
         $amount   = $this->toSmallestUnit(CurrencyType::NIGERIA, $request->amount);
         $metadata = $request->metadata;
@@ -239,7 +240,6 @@ class UbaGateway implements DcrGatewayInterface
             'expiry_month'       => null,
             'expiry_year'        => null,
             'provider'           => DcrProvider::UBA,
-            'provider_cbn_code'  => DcrProviderBankMap::UBA,
             'type'               => TransactionType::REFUND,
             'status'             => TransactionStatus::INITIATED,
             'narration'          => null
@@ -252,44 +252,139 @@ class UbaGateway implements DcrGatewayInterface
             "metadata"           => json_decode($metadata)
         ];
 
-        $refund =  $this->repository->refund($payload);
+        $refund =  $this->service->refund($payload);
 
-        return $this->handleRefundResponse($refund, $refund_transaction); // Note refund transaction is passed
+        $refund = json_decode($refund->body());
+
+        Log::debug(sprintf("Transaction with UUID %s refund response: \n %s", $transaction->uuid, json_encode($refund)));
+
+        return $callback($this->handleRefundResponse($refund, $refund_transaction));
     }
 
     private function handleRefundResponse($refund, Transaction $transaction): array
     {
-        #Default error response
-        $status = false;
-        $response_message = "Unable to process refund.";
 
-        if (isset($refund->response->response_code)) {
+        // #Default error response
+        // $status = false;
+        // $response_message = "Unable to process refund.";
 
-            if ($refund->response->response_code === UbaConstants::SUCCESSFUL) {
+        // if (isset($refund->response->response_code)) {
 
-                $status = true;
-                $response_message = "Refund successful";
-                $this->handleSuccessfulRefund($refund->response, $transaction);
-            } else {
+        //     if ($refund->response->response_code === UbaConstants::SUCCESSFUL) {
 
-                $this->handleTransactionFailure($refund->response->response_message, $transaction);
-            }
-        } else {
+        //         $status = true;
+        //         $response_message = "Refund successful";
+        //         $this->handleSuccessfulRefund($refund->response, $transaction);
+        //     } else {
 
-            // Handle error message from UBA
-            if (isset($refund->error->messages) && is_array($refund->error->messages)) {
-                $status = false;
-                $response_message = $refund->error->messages[0];
-            }
+        //         $this->handleTransactionFailure($refund->response->response_message, $transaction);
+        //     }
+        // } else {
 
-            $this->handleTransactionFailure($response_message, $transaction);
+        //     // Handle error message from UBA
+        //     if (isset($refund->error->messages) && is_array($refund->error->messages)) {
+        //         $status = false;
+        //         $response_message = $refund->error->messages[0];
+        //     }
+
+        //     $this->handleTransactionFailure($response_message, $transaction);
+        // }
+
+        // return [
+        //     'status'             => $status,
+        //     'response_message'   => $response_message,
+        //     'refund_transaction' =>  $transaction
+        // ];
+
+
+
+        if (isset($refund->error->messages) && is_array($refund->error->messages)) {
+
+            $transaction->status = TransactionStatus::FAILED;
+            $transaction->error_message = join(',', $refund->error->messages);
+            $transaction->save();
+
+            Log::error(sprintf("Refund transaction with UUID %s marked as failed", $transaction->uuid));
+
+            return [
+                'status' => false,
+                'message' => "An error occured while attempting refund",
+                'gateway_message' => $refund->error->messages[0],
+                'refund_transaction' =>  $transaction
+            ];
         }
 
-        return [
-            'status' => $status,
-            'response_message' => $response_message,
-            'refund_transaction' => $transaction->toArray()
-        ];
+        // Check if the response contains the necessary response code
+        if (isset($refund->response) && isset($refund->response->response_code)) {
+
+            // Check if the response code indicates a successful transaction
+            if (in_array($refund->response->response_code, UbaConstants::charge_success_response_codes())) {
+
+                // Handle successful case
+                switch ($refund->response->response_code) {
+                    case UbaConstants::SUCCESSFUL:
+
+                        $transaction->status = TransactionStatus::SUCCESS;
+                        $transaction->save();
+
+                        Log::error(sprintf("Transaction with UUID %s marked as success", $transaction->uuid));
+
+                        return [
+                            'status'                => true,
+                            'message'               => "Charge request successful",
+                            'gateway_message'       => $refund->response->response_message,
+                            'requires_confirmation' => false
+                        ];
+
+                        break;
+
+                    case UbaConstants::REQUIRES_CONFIRMATION:
+
+                        $transaction->identifier_ref = $refund->response->transaction_number;
+                        $transaction->status = TransactionStatus::PROCESSING;
+                        $transaction->requires_confirmation = true;
+                        $transaction->save();
+
+                        Log::error(sprintf("Transaction with UUID %s marked as processing", $transaction->uuid));
+
+                        return [
+                            'status' => true,
+                            'message' => "Charge request successful",
+                            'gateway_message' => $refund->response->response_message,
+                            'requires_confirmation' => true
+                        ];
+
+                        break;
+                }
+            } else {
+
+                $response_message = $refund->response->response_message;
+
+                $transaction->status = TransactionStatus::FAILED;
+                $transaction->error_message = $response_message;
+                $transaction->save();
+
+                Log::error(sprintf("Transaction with UUID %s marked as failed", $transaction->uuid), ['Gateway message' => $response_message]);
+
+                return [
+                    'status'                => false,
+                    'message'               => "Unable to complete refund",
+                    'gateway_message'       => $response_message,
+                    'requires_confirmation' => false
+                ];
+            }
+        }
+
+        $transaction->status = TransactionStatus::FAILED;
+        $transaction->error_message = "An unknown error occured while attempting charge";
+        $transaction->save();
+
+        return $callback([
+            'status' => false,
+            'message' => "An error occured while attempting charge",
+            'gateway_message' => null,
+            'requires_confirmation' => false
+        ]);
     }
 
     private function handleSuccessfulRefund($refundResponse, Transaction $transaction): void

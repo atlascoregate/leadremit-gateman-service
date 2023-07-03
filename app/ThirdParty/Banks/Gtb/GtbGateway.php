@@ -4,12 +4,10 @@ namespace App\ThirdParty\Banks\Gtb;
 
 use App\Traits\HashTrait;
 use App\Traits\MoneyTrait;
-use App\Enums\CurrencyType;
 use App\Enums\DcrProvider;
 use App\Enums\TransactionStatus;
 use App\Models\Transaction;
 use App\Interface\DcrGatewayInterface;
-use App\ThirdParty\Banks\Gtb\GtbRepository;
 use App\Utilities\AesEncryption;
 use App\Utilities\Utility;
 use Illuminate\Support\Facades\Log;
@@ -19,7 +17,7 @@ class GtbGateway implements DcrGatewayInterface
     use MoneyTrait, HashTrait;
 
     public function __construct(
-        protected GtbRepository $repository
+        protected GtbService $repository
     ) {
     }
 

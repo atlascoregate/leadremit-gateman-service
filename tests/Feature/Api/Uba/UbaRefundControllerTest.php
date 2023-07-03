@@ -29,7 +29,7 @@ class UbaRefundControllerTest extends TestCase
         Http::preventStrayRequests();
     }
 
-    public function test_can_refund_amount_successfully()
+    public function test_refund_endpoint_ok()
     {
         putenv('API_ENVIRONMENT=production');
 
@@ -45,17 +45,15 @@ class UbaRefundControllerTest extends TestCase
             'x-merchant-uuid' => $merchant->uuid
         ];
 
-
         $merchant_reference  = $this->genUniqRef();
         $amount_base         = 1000;
         $amount_unit         = 100000;
-        $merchant_uuid       = fake()->uuid();
         $provider_identifier = Str::random(10);
 
 
         Transaction::factory()->create([
             'merchant_reference' => $merchant_reference,
-            'merchant_uuid' => $merchant_uuid,
+            'merchant_uuid' => $merchant->uuid,
             'status' => TransactionStatus::SUCCESS,
             'amount' => $amount_unit,
             'reference' => md5(uniqid() . time()),
@@ -68,7 +66,6 @@ class UbaRefundControllerTest extends TestCase
             'metadata' => json_encode([]),
             'local_metadata' => json_encode([]),
             'provider' => TransactionProvider::UBA,
-            'provider_cbn_code' => $this->providerCode,
             'type' => TransactionType::COLLECTION,
             'requires_confirmation' => false,
             'error_message' => ''
@@ -103,7 +100,6 @@ class UbaRefundControllerTest extends TestCase
         ]);
 
         $payload = [
-            "merchant_uuid" => $merchant_uuid,
             "tranx_reference" => $merchant_reference,
             "reference" => $this->genUniqRef(),
             "amount" => "200",
@@ -112,7 +108,7 @@ class UbaRefundControllerTest extends TestCase
             ]
         ];
 
-        $response = $this->postJson('/api/refund', $payload);
+        $response = $this->postJson('/api/refund', $payload, $headers);
 
         dd($response->content());
 

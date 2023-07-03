@@ -23,7 +23,7 @@ interface DcrGatewayInterface
      * 
      * @param string|int $token
      * @param Transaction $transaction
-     *  @param callable $callback Enforces expected response
+     * @param callable $callback Enforces expected response
      * 
      * @return array
      */
@@ -32,8 +32,9 @@ interface DcrGatewayInterface
     /**
      * Refund a successfully charged amount
      * @param Transaction $transaction The transaction to be refunded
+     * @param callable $callback Enforces expected response
      */
-    public function refund(Transaction $transaction);
+    public function refund(Transaction $transaction, callable $callback);
 
     /**
      * Return the name of the current gateway
