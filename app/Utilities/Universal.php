@@ -10,11 +10,11 @@ if (!function_exists('__error')) {
     }
 }
 
-if (!function_exists('isProduction')) {
+if (!function_exists('isProductionInstance')) {
 
-    function isProduction(): bool
+    function isProductionInstance(): bool
     {
-        return strtolower(getenv("API_ENVIRONMENT"))  === "production";
+        return strtolower(getenv("API_INSTANCE"))  === "production";
     }
 }
 
@@ -22,6 +22,6 @@ if (!function_exists('currentEnvironment')) {
 
     function currentEnvironment(): string
     {
-        return isProduction() ? "Live" : "Test";
+        return isProductionInstance() ? "Live" : "Test";
     }
 }

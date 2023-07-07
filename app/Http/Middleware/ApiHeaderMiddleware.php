@@ -33,7 +33,7 @@ class ApiHeaderMiddleware
 
         $merchant = $this->getMerchant($merchant_uuid);
 
-        $validApiKey = isProduction() ? $merchant->live_key : $merchant->test_key;
+        $validApiKey = isProductionInstance() ? $merchant->live_key : $merchant->test_key;
 
         if ($api_key === $validApiKey) {
             return $next($request);

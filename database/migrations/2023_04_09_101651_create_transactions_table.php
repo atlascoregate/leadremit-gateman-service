@@ -37,6 +37,7 @@ return new class extends Migration
             $table->boolean('requires_confirmation')->default(false);
             $table->boolean('has_refund')->default(false);
             $table->string('error_message')->nullable();
+            $table->string('environment');
 
             $table->timestamps();
         });

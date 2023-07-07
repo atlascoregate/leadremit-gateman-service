@@ -1,47 +1,31 @@
 <?php
 
-namespace Tests\Feature\Api\Uba;
+namespace Tests\Feature\Uba;
 
 use Tests\TestCase;
-use App\Models\Merchant;
 use App\Traits\HashTrait;
 use App\Models\Transaction;
 use Illuminate\Support\Str;
-use Tests\ConfirmInterface;
-use Laravel\Passport\Client;
-use Laravel\Passport\Passport;
 use App\Enums\TransactionStatus;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestHelperTrait;
 
 class UbaConfirmControllerTest extends TestCase
 {
-    use RefreshDatabase, HashTrait;
+    use RefreshDatabase, HashTrait, TestHelperTrait;
 
     public function setUp(): void
     {
         parent::setUp();
 
         Http::preventStrayRequests();
+
+        $this->merchantSetup();
     }
 
     public function test_confirm_transaction_ok()
     {
-
-        putenv('API_ENVIRONMENT=production');
-
-        Passport::actingAsClient(
-            Client::factory()->create(),
-            ['api_only']
-        );
-
-        $merchant = Merchant::factory()->create();
-
-        $headers = [
-            'x-api-key'       => $merchant->live_key,
-            'x-merchant-uuid' => $merchant->uuid
-        ];
-
 
         $merchant_reference  = $this->genUniqRef();
         $amount_unit         = 100000;
@@ -53,7 +37,7 @@ class UbaConfirmControllerTest extends TestCase
 
         Transaction::factory()->create([
             'merchant_reference' => $merchant_reference,
-            'merchant_uuid'      => $merchant->uuid,
+            'merchant_uuid'      => $this->merchant->uuid,
             'identifier_ref'     => $provider_identifier,
             'status'             => TransactionStatus::PROCESSING,
             'bin'                => $bin,
@@ -84,7 +68,7 @@ class UbaConfirmControllerTest extends TestCase
             "token"         => "123456"
         ];
 
-        $response = $this->postJson('/api/confirm', $payload, $headers);
+        $response = $this->postJson('/api/confirm', $payload, $this->headers);
 
         $response->assertStatus(200)
             ->assertJson([
@@ -98,13 +82,12 @@ class UbaConfirmControllerTest extends TestCase
                 ]
             ]);
 
-        $transaction = Transaction::getMerchantTransaction($merchant->uuid, $merchant_reference);
+        $transaction = Transaction::getMerchantTransaction($this->merchant->uuid, $merchant_reference);
 
         $this->assertEquals(TransactionStatus::SUCCESS, $transaction->status);
         $this->assertEquals($amount_unit, $transaction->amount);
         $this->assertNotNull($transaction->identifier_ref);
         $this->assertNull($transaction->error_message);
     }
-
   
 }

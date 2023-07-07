@@ -5,18 +5,35 @@ namespace App\Factory;
 use App\Enums\ErrorCode;
 use App\Enums\DcrProvider;
 use App\Mock\ServiceMocker;
-use App\ThirdParty\Neutrino;
+use App\Traits\DcrHelperTrait;
+use App\Traits\ProvidersTrait;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Redis;
 use App\ThirdParty\Banks\Gtb\GtbGateway;
-use App\ThirdParty\Banks\Uba\UbaGateway;
-use App\ThirdParty\Banks\Fcmb\FcmbGateway;
 use App\ThirdParty\Banks\Gtb\GtbService;
+use App\ThirdParty\Banks\Uba\UbaGateway;
 use App\ThirdParty\Banks\Uba\UbaService;
+use App\ThirdParty\Banks\Fcmb\FcmbGateway;
 use App\ThirdParty\Banks\Fcmb\FcmbService;
 
 class ProviderFactory
 {
+    use DcrHelperTrait, ProvidersTrait;
+
+    public function resolveFromBin($bin): mixed
+    {
+        Log::debug(sprintf("Attempting to resolve card issuer bank for BIN %s", $bin));
+
+        $panData = $this->fetchBinData($bin);
+
+        is_null($panData) && __error("Unable to resolve card BIN", ErrorCode::CANNOT_RESOLVE_BIN, 500);
+
+        $bankName = $this->mapToSupportedIssuerFormat($panData['card_issuer']);
+
+        Log::debug(sprintf("Resolved %s as %s from local database", $bin, $bankName));
+
+        return [$this->resolveFromProvider($bankName), $panData];
+    }
+
 
     public function resolveFromBinMock()
     {
@@ -31,93 +48,5 @@ class ProviderFactory
     public function resolveFromProviderMock()
     {
         return new ServiceMocker();
-    }
-
-    /**
-     * 
-     */
-    public function resolveFromBin($bin): array
-    {
-        Log::debug(sprintf("Attempting to resolve card issuer bank for BIN %s", $bin));
-
-        $binDetails = app()->environment('production') ? Redis::get($bin) : null;
-
-        if ($binDetails) {
-
-            $binDetails = json_decode($binDetails, true);
-
-            $bankName = $this->mapToSupportedIssuerFormat($binDetails['card_issuer']);
-
-            Log::debug(sprintf("Resolved %s as %s from local database", $bin, $bankName));
-
-            return [$this->resolveFromProvider($bankName), $binDetails];
-        }
-
-        Log::debug(sprintf("BIN %s not found in local database, resolving from thirdparty service", $bin));
-
-        $binDetails = (new Neutrino())->binLookup($bin);
-
-        if (isset($binDetails['issuer']) && $binDetails['valid']) {
-
-            $card_data = [
-                'card_type'         => $binDetails['card-type'],
-                'card_brand'        => $binDetails['card-brand'],
-                'card_issuer'       => $binDetails['issuer'],
-                'card_country_code' => $binDetails['country-code'],
-            ];
-
-            Redis::set($bin, json_encode($card_data));
-
-            $bankName = $this->mapToSupportedIssuerFormat($card_data['card_issuer']);
-
-            return [$this->resolveFromProvider($bankName), $card_data];
-        }
-
-        Log::error(sprintf("Failed to resolve BIN %s ", $bin));
-
-        __error("Unable to resolve card BIN", ErrorCode::CANNOT_RESOLVE_BIN, 500);
-    }
-
-    /**
-     * Dynamically creates a new class
-     * 
-     * @param string $bankName accronym
-     * 
-     * @return PaymentGateway The payment gateway provider instance.
-     * @throws CustomException If an un-implementented bank CBN code is provided.
-     */
-    public function resolveFromProvider($bankName)
-    {
-        return match ($bankName) {
-            DcrProvider::UBA  => new UbaGateway(new UbaService),
-            DcrProvider::GTB  => new GtbGateway(new GtbService),
-            DcrProvider::FCMB => new FcmbGateway(new FcmbService),
-
-                # Register more providers here ...
-
-            default => __error("No implementation for service", ErrorCode::NO_IMPLEMENTATION, 500)
-        };
-    }
-
-
-
-    private function mapToSupportedIssuerFormat($issuer)
-    {
-        return match ($issuer) {
-            "ECOBANK (NIGERIA)"            => DcrProvider::ECO,
-            "GUARANTY TRUST BANK PLC"      => DcrProvider::GTB,
-            "UNITED BANK FOR AFRICA PLC"   => DcrProvider::UBA,
-            "FIRST CITY MONUMENT BANK PLC" => DcrProvider::FCMB,
-
-                # Register new mappings
-            default => $this->noAssociatedMapping($issuer)
-        };
-    }
-
-    private function noAssociatedMapping($issuer)
-    {
-        Log::error(sprintf("No associated mapping for issuer %s", $issuer));
-
-        __error("No associated mapping for resolved BIN", ErrorCode::NO_IMPLEMENTATION, 500);
     }
 }

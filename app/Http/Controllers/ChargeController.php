@@ -42,7 +42,7 @@ class ChargeController extends Controller
 
         $factory = new ProviderFactory;
 
-        [$providerClass, $card] = isProduction() ? $factory->resolveFromBin($bin) : $factory->resolveFromBinMock();
+        [$providerClass, $card] = isProductionInstance() ? $factory->resolveFromBin($bin) : $factory->resolveFromBinMock();
 
         $providerName = $providerClass->getProviderName();
 
@@ -61,26 +61,13 @@ class ChargeController extends Controller
                 __error("Invalid {$providerName} Gateway charge response", ErrorCode::IMPEMEMTATION_ERROR, 500);
         });
 
-        if (!$response['status']) {
-
-            $client_response = [
-                'status'                => ResponseStatus::ERROR,
-                'reference'             => $transaction->merchant_reference,
-                'message'               => $response['message'],
-                'gateway_message'       => $response['gateway_message'],
-                'requires_confirmation' => false
-            ];
-
-        } else {
-
-            $client_response = [
-                'status'                => ResponseStatus::SUCCESS,
-                'reference'             => $transaction->merchant_reference,
-                'message'               => $response['message'],
-                'gateway_message'       => $response['gateway_message'],
-                'requires_confirmation' => $response['requires_confirmation']
-            ];
-        }
+        $client_response = [
+            'status'                => $response['status'] ? ResponseStatus::SUCCESS : ResponseStatus::ERROR,
+            'reference'             => $transaction->merchant_reference,
+            'message'               => $response['message'],
+            'gateway_message'       => $response['gateway_message'],
+            'requires_confirmation' => $response['status'] ? $response['requires_confirmation'] : false
+        ];
 
         return $this->ok('Charge Attempted', $client_response);
     }
@@ -113,7 +100,8 @@ class ChargeController extends Controller
             'card_issuer'        => $opts['card']['card_issuer'],
             'card_brand'         => $opts['card']['card_brand'],
             'card_type'          => $opts['card']['card_type'],
-            'card_country_code'  => $opts['card']['card_country_code']
+            'card_country_code'  => $opts['card']['card_country_code'],
+            'environment'        => currentEnvironment()
         ]);
     }
 }

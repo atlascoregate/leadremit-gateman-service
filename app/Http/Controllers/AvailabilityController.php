@@ -2,11 +2,15 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
+use App\Http\Requests\AvailabilityRequest;
+use App\Traits\DcrHelperTrait;
+use App\Traits\ProvidersTrait;
 use Illuminate\Http\JsonResponse;
 
 class AvailabilityController extends Controller
 {
+    use DcrHelperTrait, ProvidersTrait;
+
     public function __construct()
     {
         $this->middleware('api.header');
@@ -19,14 +23,26 @@ class AvailabilityController extends Controller
      * 
      * @return JsonResponse
      */
-    public function __invoke(Request $request): JsonResponse
+    public function __invoke(AvailabilityRequest $request): JsonResponse
     {
-    
-        $client_response = [
-            
-        ];
+        $binData = $this->fetchBinData($request->bin);
 
-        return $this->ok('Request successful', $client_response);
+        if (is_null($binData) || !$this->isSupportedIssuer($binData)) {
+            $clientResponse = [
+                'available' => false
+            ];
+        } else {
+            $clientResponse = [
+                'available' => true
+            ];
+        }
 
+        return $this->ok('Request successful', $clientResponse);
+    }
+
+    private function isSupportedIssuer($binData): bool
+    {
+        $issuer = $this->mapToSupportedIssuerFormat($binData['card_issuer'], true);
+        return $issuer && $this->resolveFromProvider($issuer, true);
     }
 }

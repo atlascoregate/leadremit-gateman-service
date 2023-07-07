@@ -18,7 +18,7 @@ class FcmbGateway implements DcrGatewayInterface
     use MoneyTrait, HashTrait;
 
     public function __construct(
-        protected FcmbService $repository
+        protected FcmbService $service
     ) {
     }
 
@@ -37,9 +37,11 @@ class FcmbGateway implements DcrGatewayInterface
 
         $request_reference = "USH" . Str::random(13);
 
+        // $request_reference = "NIX62c6deabec8bf";
+
         $payload = $this->getCardVerificationPayload($request_reference);
 
-        $response = $this->repository->cardVerification($payload);
+        $response = $this->service->cardVerification($payload);
 
         $response_body = json_decode($response->body());
 
@@ -90,6 +92,7 @@ class FcmbGateway implements DcrGatewayInterface
 
     public function confirm(mixed $token, Transaction $transaction, $callback): array
     {
+
         // Declare default error when response case is unhandled
         $status = false;
         $message = "An error occured while confirming card charge";
@@ -100,7 +103,7 @@ class FcmbGateway implements DcrGatewayInterface
         ]);
     }
 
-    public function refund(Transaction $transaction): array
+    public function refund(Transaction $transaction, $callback): array
     {
         return [];
     }

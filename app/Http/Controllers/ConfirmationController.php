@@ -24,7 +24,7 @@ class ConfirmationController extends Controller
 
         $factory = new ProviderFactory;
 
-        $providerClass = isProduction() ? $factory->resolveFromProvider($transaction->provider) : $factory->resolveFromProviderMock();
+        $providerClass = isProductionInstance() ? $factory->resolveFromProvider($transaction->provider) : $factory->resolveFromProviderMock();
 
         $providerName = $providerClass->getProviderName();
 

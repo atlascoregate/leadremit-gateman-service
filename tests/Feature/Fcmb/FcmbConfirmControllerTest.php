@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Feature\Api\Gtb;
+namespace Tests\Feature\Fcmb;
 
 use Tests\TestCase;
 use App\Models\Merchant;
@@ -14,7 +14,7 @@ use App\Enums\TransactionStatus;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
-class GtbConfirmControllerTest extends TestCase
+class FcmbConfirmControllerTest extends TestCase
 {
     use RefreshDatabase, HashTrait;
 
@@ -46,46 +46,33 @@ class GtbConfirmControllerTest extends TestCase
         $amount_unit         = 100000;
         $merchant_uuid       = fake()->uuid();
         $provider_identifier = Str::random(10);
-        $card_token          = "TK_" . Str::random(20);
-        $bin                 = "542321";
+        $bin                 = "467875";
         $last4               = "2321";
-        $pan                 = encrypt("5178681000000002");
+        $pan                 = "4678751000000002";
         $cvv                 = encrypt("123");
 
         $tr = Transaction::factory()->create([
-                'merchant_reference'    => $merchant_reference,
-                'merchant_uuid'         => $merchant->uuid,
-                'identifier_ref'        => $provider_identifier,
-                'status'                => TransactionStatus::PROCESSING,
-                'bin'                   => $bin,
-                'last4'                 => $last4,
-                'amount'                => $amount_unit,
-                'provider'              => DcrProvider::GTB,
-                'local_metadata'        => json_encode(['pan' => $pan, 'cvv' => $cvv]),
-                'requires_confirmation' => true
-            ]);
+            'merchant_reference'    => $merchant_reference,
+            'merchant_uuid'         => $merchant->uuid,
+            'identifier_ref'        => $provider_identifier,
+            'status'                => TransactionStatus::PROCESSING,
+            'bin'                   => $bin,
+            'last4'                 => $last4,
+            'amount'                => $amount_unit,
+            'provider'              => DcrProvider::FCMB,
+            'local_metadata'        => json_encode(['pan' => $pan, 'cvv' => $cvv]),
+            'requires_confirmation' => true
+        ]);
 
 
         Http::fake([
 
-            'dcr-java.gtb-encryption-1:8080/uniswitch/encrypt' => Http::response([
-                "message" => "<mock hash here>", // Not required for mock test
-            ], 200, []),
-
-            '10.83.1.10:10011/ajipaycardwebpayment/processpayments' => Http::response([], 200, []),
-
-            'dcr-java.gtb-encryption-1:8080/uniswitch/decrypt' => Http::response([
-                "message" => json_encode([
-                    "datetime"        => "230524121601",
-                    "terminalid"      => "30570001",
-                    "transactionid"   => "000000000001",
-                    "merchantid"      => "307500000000001",
-                    "merchantname"    => "Test Merchant",
-                    "pan"             => "5399410000000001",
-                    "tokentype"       => "1",
-                    "responsecode"    => "000",
-                    "responsemessage" => "Successful"
-                ])
+            'devapi.fcmb.com/CardonWeb-clone/CardOnWeb/v1/b2cCardPaymentConfirmation' => Http::response([
+                "data" => [
+                   
+                ],
+                "description" => "Operation was successful",
+                "code" => "00"
             ], 200, [])
 
         ]);
@@ -116,5 +103,4 @@ class GtbConfirmControllerTest extends TestCase
         $this->assertNotNull($transaction->identifier_ref);
         $this->assertNull($transaction->error_message);
     }
-
 }

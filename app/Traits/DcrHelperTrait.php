@@ -3,7 +3,11 @@
 namespace App\Traits;
 
 use App\Enums\ErrorCode;
+use App\Enums\DcrProvider;
 use App\Models\Transaction;
+use App\ThirdParty\Neutrino;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Redis;
 
 trait DcrHelperTrait
 {
@@ -48,6 +52,45 @@ trait DcrHelperTrait
     {
         return substr($pan, -4);
     }
+
+
+    public function fetchBinData($bin)
+    {
+        Log::debug(sprintf("Attempting to resolve card issuer bank for BIN %s", $bin));
+
+        // Only use redis in production environmant so testing will always mock http requests  
+        $panData = app()->environment('production') ? Redis::get($bin) : null;
+
+        if ($panData) {
+
+            Log::debug(sprintf("BIN %s resolved from local database", $bin));
+
+            return json_decode($panData, true);
+        }
+
+        Log::debug(sprintf("BIN %s not found in local database, resolving from thirdparty service", $bin));
+
+        $panData = (new Neutrino())->binLookup($bin);
+
+        if (isset($panData['issuer']) && $panData['valid']) {
+
+            $card_data = [
+                'card_type'         => $panData['card-type'],
+                'card_brand'        => $panData['card-brand'],
+                'card_issuer'       => $panData['issuer'],
+                'card_country_code' => $panData['country-code'],
+            ];
+
+            Redis::set($bin, json_encode($card_data));
+
+            return $card_data;
+        }
+
+        Log::error(sprintf("Failed to resolve BIN %s ", $bin));
+
+        return null;
+    }
+
 
     /**
      * Checks if the supplied reference is unique

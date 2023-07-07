@@ -1,21 +1,19 @@
 <?php
 
-namespace Tests\Feature\Api\Uba;
+namespace Tests\Feature\Uba;
 
-use App\Enums\TransactionStatus;
-use App\Models\Merchant;
-use App\Models\Transaction;
 use Tests\TestCase;
 use App\Traits\HashTrait;
+use Tests\TestHelperTrait;
+use App\Models\Transaction;
 use Illuminate\Support\Str;
-use Laravel\Passport\Client;
-use Laravel\Passport\Passport;
+use App\Enums\TransactionStatus;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 class UbaChargeControllerTest extends TestCase
 {
-    use RefreshDatabase, HashTrait;
+    use RefreshDatabase, HashTrait, TestHelperTrait;
 
     protected $uba_pan =  "5311651000000002";
 
@@ -33,28 +31,16 @@ class UbaChargeControllerTest extends TestCase
         parent::setUp();
 
         Http::preventStrayRequests();
+
+        $this->merchantSetup();
     }
 
     public function test_charge_endpoint_ok()
     {
-        putenv('API_ENVIRONMENT=production');
-
-        Passport::actingAsClient(
-            Client::factory()->create(),
-            ['api_only']
-        );
-
-        $merchant = Merchant::factory()->create();
-
-        $headers = [
-            'x-api-key'       => $merchant->live_key,
-            'x-merchant-uuid' => $merchant->uuid
-        ];
 
         $merchant_reference  = $this->genUniqRef();
         $amount_base         = 1000;
         $amount_unit         = 100000;
-        $merchant_uuid       = fake()->uuid();
         $provider_identifier = Str::random(10);
 
         Http::fake([
@@ -89,7 +75,7 @@ class UbaChargeControllerTest extends TestCase
 
         ];
 
-        $response = $this->postJson('/api/charge', $payload, $headers);
+        $response = $this->postJson('/api/charge', $payload, $this->headers);
 
         $response->assertStatus(200)
             ->assertJson([
@@ -104,7 +90,7 @@ class UbaChargeControllerTest extends TestCase
                 ]
             ]);
 
-        $transaction = Transaction::getMerchantTransaction($merchant->uuid, $merchant_reference);
+        $transaction = Transaction::getMerchantTransaction($this->merchant->uuid, $merchant_reference);
 
         $this->assertEquals(TransactionStatus::PROCESSING, $transaction->status);
         $this->assertEquals($amount_unit, $transaction->amount);
@@ -117,20 +103,6 @@ class UbaChargeControllerTest extends TestCase
 
     public function test_uba_bad_request_response()
     {
-
-        putenv('API_ENVIRONMENT=production');
-
-        Passport::actingAsClient(
-            Client::factory()->create(),
-            ['api_only']
-        );
-
-        $merchant = Merchant::factory()->create();
-
-        $headers = [
-            'x-api-key'       => $merchant->live_key,
-            'x-merchant-uuid' => $merchant->uuid
-        ];
 
         $merchant_reference  = $this->genUniqRef();
         $amount_base         = 1000;
@@ -157,7 +129,7 @@ class UbaChargeControllerTest extends TestCase
             "metadata"      => []
         ];
 
-        $response = $this->postJson('/api/charge', $payload, $headers);
+        $response = $this->postJson('/api/charge', $payload, $this->headers);
 
         $response->assertStatus(200)
             ->assertJson([
@@ -186,25 +158,8 @@ class UbaChargeControllerTest extends TestCase
     public function test_uba_returns_non_success_response()
     {
 
-        putenv('API_ENVIRONMENT=production');
-
-        Passport::actingAsClient(
-            Client::factory()->create(),
-            ['api_only']
-        );
-
-        $merchant = Merchant::factory()->create();
-
-        $headers = [
-            'x-api-key'       => $merchant->live_key,
-            'x-merchant-uuid' => $merchant->uuid
-        ];
-
         $merchant_reference  = $this->genUniqRef();
         $amount_base         = 1000;
-        $amount_unit         = 100000;
-        $merchant_uuid       = fake()->uuid();
-        $provider_identifier = Str::random(10);
 
         $gateway_failure_message = "Error occured while processing your request";
 
@@ -236,7 +191,7 @@ class UbaChargeControllerTest extends TestCase
             "metadata"      => []
         ];
 
-        $response = $this->postJson('/api/charge', $payload, $headers);
+        $response = $this->postJson('/api/charge', $payload, $this->headers);
 
         $response->assertStatus(200)
             ->assertJson([

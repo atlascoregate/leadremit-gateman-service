@@ -1,24 +1,21 @@
 <?php
 
-namespace Tests\Feature\Api\Uba;
+namespace Tests\Feature\Uba;
 
 use Tests\TestCase;
-use App\Enums\ErrorCode;
-use App\Models\Merchant;
 use App\Traits\HashTrait;
 use App\Models\Transaction;
 use Illuminate\Support\Str;
-use Laravel\Passport\Client;
 use App\Enums\TransactionType;
-use Laravel\Passport\Passport;
 use App\Enums\TransactionStatus;
 use App\Enums\TransactionProvider;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestHelperTrait;
 
 class UbaRefundControllerTest extends TestCase
 {
-    use RefreshDatabase, HashTrait;
+    use RefreshDatabase, HashTrait, TestHelperTrait;
 
     protected $providerCode = "033";
 
@@ -27,23 +24,12 @@ class UbaRefundControllerTest extends TestCase
         parent::setUp();
 
         Http::preventStrayRequests();
+
+        $this->merchantSetup();
     }
 
     public function test_refund_endpoint_ok()
     {
-        putenv('API_ENVIRONMENT=production');
-
-        Passport::actingAsClient(
-            Client::factory()->create(),
-            ['api_only']
-        );
-
-        $merchant = Merchant::factory()->create();
-
-        $headers = [
-            'x-api-key'       => $merchant->live_key,
-            'x-merchant-uuid' => $merchant->uuid
-        ];
 
         $merchant_reference  = $this->genUniqRef();
         $amount_base         = 1000;
@@ -53,7 +39,7 @@ class UbaRefundControllerTest extends TestCase
 
         Transaction::factory()->create([
             'merchant_reference' => $merchant_reference,
-            'merchant_uuid' => $merchant->uuid,
+            'merchant_uuid' => $this->merchant->uuid,
             'status' => TransactionStatus::SUCCESS,
             'amount' => $amount_unit,
             'reference' => md5(uniqid() . time()),
@@ -108,30 +94,8 @@ class UbaRefundControllerTest extends TestCase
             ]
         ];
 
-        $response = $this->postJson('/api/refund', $payload, $headers);
+        $response = $this->postJson('/api/refund', $payload, $this->headers);
 
         dd($response->content());
-
-        // $response->assertStatus(200)
-        //     ->assertExactJson([
-        //         "status"                    => true,
-        //         "message"                   => "Charge Attempted",
-        //         "data"                      => [
-        //             "status"                => "success",
-        //             "requires_confirmation" => true,
-        //             "message"               => "Press the white button on your UBA token and type the transaction code generated",
-        //             "reference"             => $merchant_reference,
-        //             "provider"              => TransactionProvider::UBA
-        //         ]
-        //     ]);
-
-        // $this->assertDatabaseHas('transactions', [
-        //     'merchant_reference' => $merchant_reference,
-        //     'status'             => TransactionStatus::PROCESSING,
-        //     'identifier_ref'     => $provider_identifier,
-        //     'amount'             => $amount_unit,
-        //     'bin'                => '517868',
-        //     'last4'              => '0002'
-        // ]);
     }
 }

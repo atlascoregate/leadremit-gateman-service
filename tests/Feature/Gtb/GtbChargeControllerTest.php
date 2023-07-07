@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Feature\Api\Gtb;
+namespace Tests\Feature\Gtb;
 
 use Tests\TestCase;
 use App\Enums\ErrorCode;

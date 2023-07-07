@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Feature\Api\Base;
+namespace Tests\Feature\Base;
 
 use Tests\TestCase;
 use App\Enums\ErrorCode;
