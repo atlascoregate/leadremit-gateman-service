@@ -4,48 +4,34 @@ namespace Tests\Feature\Base;
 
 use Tests\TestCase;
 use App\Enums\ErrorCode;
-use App\Models\Merchant;
 use App\Traits\HashTrait;
 use App\Models\Transaction;
-use Laravel\Passport\Client;
-use Laravel\Passport\Passport;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestHelperTrait;
 
 class ChargeControllerBaseTest extends TestCase
 {
-    use RefreshDatabase, HashTrait;
+    use RefreshDatabase, HashTrait, TestHelperTrait;
 
     public function setUp(): void
     {
         parent::setUp();
 
         Http::preventStrayRequests();
+
+        $this->merchantSetup();
     }
 
     public function test_merchant_reference_is_unique()
     {
-        putenv('API_ENVIRONMENT=production');
-
-        Passport::actingAsClient(
-            Client::factory()->create(),
-            ['api_only']
-        );
-
-        $merchant = Merchant::factory()->create();
-
-        $headers = [
-            'x-api-key'       => $merchant->live_key,
-            'x-merchant-uuid' => $merchant->uuid
-        ];
 
         $merchant_reference  = $this->genUniqRef();;
         $amount_base         = 1000;
-        $merchant_uuid       = fake()->uuid();
 
         Transaction::factory()->create([
             'merchant_reference' => $merchant_reference,
-            'merchant_uuid'      => $merchant->uuid
+            'merchant_uuid'      => $this->merchant->uuid
         ]);
 
         $payload = [
@@ -62,7 +48,7 @@ class ChargeControllerBaseTest extends TestCase
 
         ];
 
-        $response = $this->postJson('/api/charge', $payload, $headers);
+        $response = $this->postJson('/api/charge', $payload, $this->headers);
 
         $response->assertStatus(400)
             ->assertExactJson([
@@ -74,20 +60,6 @@ class ChargeControllerBaseTest extends TestCase
 
     public function test_invalid_request_payload()
     {
-        putenv('API_ENVIRONMENT=production');
-
-        Passport::actingAsClient(
-            Client::factory()->create(),
-            ['api_only']
-        );
-
-        $merchant = Merchant::factory()->create();
-
-        $headers = [
-            'x-api-key'       => $merchant->live_key,
-            'x-merchant-uuid' => $merchant->uuid
-        ];
-
         $valid_request_payload = [
                 "reference"     => md5(uniqid() . time()),
                 "amount"        => 1000,
@@ -132,7 +104,7 @@ class ChargeControllerBaseTest extends TestCase
             foreach ($value as $item) {
                 $payload = $valid_request_payload;
                 $payload[$key] = $item[0];
-                $this->assertInvalidRequestPayload($payload, $item[1], $headers);
+                $this->assertInvalidRequestPayload($payload, $item[1], $this->headers);
             }
         }
     }

@@ -13,35 +13,23 @@ use Laravel\Passport\Passport;
 use App\Enums\TransactionStatus;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestHelperTrait;
 
 class FcmbConfirmControllerTest extends TestCase
 {
-    use RefreshDatabase, HashTrait;
+    use RefreshDatabase, HashTrait, TestHelperTrait;
 
     public function setUp(): void
     {
         parent::setUp();
 
         Http::preventStrayRequests();
+
+        $this->merchantSetup();
     }
 
     public function test_confirm_transaction_ok()
     {
-
-        putenv('API_ENVIRONMENT=production');
-
-        Passport::actingAsClient(
-            Client::factory()->create(),
-            ['api_only']
-        );
-
-        $merchant = Merchant::factory()->create();
-
-        $headers = [
-            'x-api-key'       => $merchant->live_key,
-            'x-merchant-uuid' => $merchant->uuid
-        ];
-
         $merchant_reference  = $this->genUniqRef();
         $amount_unit         = 100000;
         $merchant_uuid       = fake()->uuid();
@@ -53,7 +41,7 @@ class FcmbConfirmControllerTest extends TestCase
 
         $tr = Transaction::factory()->create([
             'merchant_reference'    => $merchant_reference,
-            'merchant_uuid'         => $merchant->uuid,
+            'merchant_uuid'         => $this->merchant->uuid,
             'identifier_ref'        => $provider_identifier,
             'status'                => TransactionStatus::PROCESSING,
             'bin'                   => $bin,
@@ -61,16 +49,14 @@ class FcmbConfirmControllerTest extends TestCase
             'amount'                => $amount_unit,
             'provider'              => DcrProvider::FCMB,
             'local_metadata'        => json_encode(['pan' => $pan, 'cvv' => $cvv]),
-            'requires_confirmation' => true
+            'requires_otp_confirmation' => true
         ]);
 
 
         Http::fake([
 
             'devapi.fcmb.com/CardonWeb-clone/CardOnWeb/v1/b2cCardPaymentConfirmation' => Http::response([
-                "data" => [
-                   
-                ],
+                "data" => [],
                 "description" => "Operation was successful",
                 "code" => "00"
             ], 200, [])
@@ -83,7 +69,9 @@ class FcmbConfirmControllerTest extends TestCase
             "token"         => "123456"
         ];
 
-        $response = $this->postJson('/api/confirm', $payload, $headers);
+        $response = $this->postJson('/api/confirm', $payload, $this->headers);
+
+        dd($response->content());
 
         $response->assertStatus(200)
             ->assertJson([
@@ -97,7 +85,7 @@ class FcmbConfirmControllerTest extends TestCase
                 ]
             ]);
 
-        $transaction = Transaction::getMerchantTransaction($merchant->uuid, $merchant_reference);
+        $transaction = Transaction::getMerchantTransaction($this->merchant->uuid, $merchant_reference);
 
         $this->assertEquals(TransactionStatus::SUCCESS, $transaction->status);
         $this->assertNotNull($transaction->identifier_ref);

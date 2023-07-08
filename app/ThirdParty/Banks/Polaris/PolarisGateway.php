@@ -3,45 +3,40 @@
 namespace App\ThirdParty\Banks\Polaris;
 
 use App\Traits\HashTrait;
-use App\Traits\MoneyTrait;
-use App\Enums\CurrencyType;
 use App\Enums\DcrProvider;
+use App\Traits\MoneyTrait;
 use App\Models\Transaction;
 use App\Interface\DcrGatewayInterface;
-use App\ThirdParty\Banks\Gtb\GtbRepository;
-use App\Utilities\Utility;
 
 class PolarisGateway implements DcrGatewayInterface
 {
     use MoneyTrait, HashTrait;
 
-    public function __construct(
-        protected GtbRepository $repository
-    ) {
+    protected $service;
+
+    public function __construct()
+    {
+        $this->service = new PolarisService();
     }
 
     /**
      * Return the name of the current provider
+     * 
      * @return string
      */
     public function getProviderName(): string
     {
-        return DcrProvider::GTB;
+        return DcrProvider::POLARIS;
     }
 
-    public function charge(Transaction $transaction): array
+    public function charge(Transaction $transaction, $callback): array
     {
-
-
-
-
-
 
 
         return [];
     }
 
-    public function confirm(mixed $token, Transaction $transaction): array
+    public function confirm(mixed $token, Transaction $transaction, $callback): array
     {
         // Declare default error when response case is unhandled
         $status = false;
@@ -53,7 +48,7 @@ class PolarisGateway implements DcrGatewayInterface
         ];
     }
 
-    public function refund(Transaction $transaction): array
+    public function refund(Transaction $transaction, $callback): array
     {
         return [];
     }

@@ -101,7 +101,7 @@ class GtbChargeControllerTest extends TestCase
                     "reference" => $merchant_reference,
                     "message" => "Enter OTP sent to your phone",
                     "gateway_message" => null,
-                    "requires_confirmation" => true
+                    "requires_otp_confirmation" => true
                 ]
             ]);
 
@@ -114,7 +114,7 @@ class GtbChargeControllerTest extends TestCase
         $this->assertNotNull($local_metadata->cvv);
 
         $this->assertEquals(TransactionStatus::PROCESSING, $transaction->status);
-        $this->assertEquals(true, $transaction->requires_confirmation);
+        $this->assertEquals(true, $transaction->requires_otp_confirmation);
     }
 
     // public function test_charge_fails_gracefully()

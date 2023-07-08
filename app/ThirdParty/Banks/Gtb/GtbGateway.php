@@ -16,9 +16,11 @@ class GtbGateway implements DcrGatewayInterface
 {
     use MoneyTrait, HashTrait;
 
-    public function __construct(
-        protected GtbService $repository
-    ) {
+    protected $service;
+
+    public function __construct()
+    {
+        $this->service = new GtbService();
     }
 
     /**
@@ -37,11 +39,11 @@ class GtbGateway implements DcrGatewayInterface
         // Set default values
         $status = false;
         $response_message = "Unable to send GTB token at this time.";
-        $requires_confirmation = false;
+        $requires_otp_confirmation = false;
 
         $token_payload = $this->getTokenPayload();
 
-        $resp = $this->repository->getToken($token_payload);
+        $resp = $this->service->getToken($token_payload);
 
         if (!isset($resp->responsecode) || !in_array($resp->responsecode, GtbConstants::SUCCESSFUL)) {
 
@@ -52,10 +54,11 @@ class GtbGateway implements DcrGatewayInterface
             $transaction->save();
 
             return $callback([
-                'status'                => $status,
-                'message'               => $response_message,
-                "gateway_message"       => null,
-                'requires_confirmation' => $requires_confirmation
+                'status'                    => $status,
+                'message'                   => $response_message,
+                "gateway_message"           => null,
+                'requires_otp_confirmation' => $requires_otp_confirmation,
+                'requires_pin'              => false
             ]);
         }
 
@@ -68,14 +71,15 @@ class GtbGateway implements DcrGatewayInterface
 
         $transaction->local_metadata = json_encode($local_metadata);
         $transaction->status = TransactionStatus::PROCESSING;
-        $transaction->requires_confirmation = true;
+        $transaction->requires_otp_confirmation = true;
         $transaction->save();
 
         return $callback([
-            'status'                => true,
-            'message'               => "Enter OTP sent to your phone",
-            "gateway_message"       => null,
-            'requires_confirmation' => true
+            'status'                    => true,
+            'message'                   => "Enter OTP sent to your phone",
+            "gateway_message"           => null,
+            'requires_otp_confirmation' => true,
+            'requires_pin'              => false
         ]);
     }
 
@@ -98,7 +102,7 @@ class GtbGateway implements DcrGatewayInterface
             "cardexpirydate" => strval($expiry),
         ]);
 
-        $resp = $this->repository->validate($payload);
+        $resp = $this->service->validate($payload);
 
         if (!in_array($resp->responsecode, GtbConstants::SUCCESSFUL)) {
 
@@ -129,7 +133,7 @@ class GtbGateway implements DcrGatewayInterface
         return $amount;  // TODO: fix this
     }
 
-    public function refund(Transaction $transaction): array
+    public function refund(Transaction $transaction, $context): array
     {
         return [];
     }

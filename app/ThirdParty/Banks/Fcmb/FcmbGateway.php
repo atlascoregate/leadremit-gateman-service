@@ -17,9 +17,11 @@ class FcmbGateway implements DcrGatewayInterface
 {
     use MoneyTrait, HashTrait;
 
-    public function __construct(
-        protected FcmbService $service
-    ) {
+    protected $service;
+
+    public function __construct()
+    {
+        $this->service = new FcmbService();
     }
 
     /**
@@ -59,10 +61,11 @@ class FcmbGateway implements DcrGatewayInterface
             $transaction->save();
 
             return $callback([
-                'status'                => false,
-                'message'               => $message,
-                'gateway_message'       => $transaction->error_message,
-                'requires_confirmation' => false
+                'status'                    => false,
+                'message'                   => $message,
+                'gateway_message'           => $transaction->error_message,
+                'requires_otp_confirmation' => false,
+                'requires_pin'              => false
             ]);
         }
 
@@ -78,15 +81,16 @@ class FcmbGateway implements DcrGatewayInterface
 
         $transaction->local_metadata = json_encode($local_metadata);
         $transaction->status = TransactionStatus::PROCESSING;
-        $transaction->requires_confirmation = true;
+        $transaction->requires_otp_confirmation = true;
         $transaction->identifier_ref = $request_reference;
         $transaction->save();
 
         return $callback([
-            'status'                => true,
-            'message'               => "Enter OTP sent to your phone/email",
-            'gateway_message'       => $response_body->description,
-            'requires_confirmation' => true
+            'status'                    => true,
+            'message'                   => "Enter OTP sent to your phone/email",
+            'gateway_message'           => $response_body->description,
+            'requires_otp_confirmation' => true,
+            'requires_pin'              => false
         ]);
     }
 

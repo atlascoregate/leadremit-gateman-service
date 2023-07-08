@@ -48,7 +48,7 @@ class ServiceMocker
 
         $transaction->local_metadata = json_encode($local_metadata);
         $transaction->status = TransactionStatus::PROCESSING;
-        $transaction->requires_confirmation = true;
+        $transaction->requires_otp_confirmation = true;
         $transaction->identifier_ref = $request_reference;
         $transaction->save();
 
@@ -56,7 +56,7 @@ class ServiceMocker
             'status'                => true,
             'message'               => "Enter OTP sent to your phone/email",
             'gateway_message'       => "An otp has been sent to you",
-            'requires_confirmation' => true
+            'requires_otp_confirmation' => true
         ];
     }
 }

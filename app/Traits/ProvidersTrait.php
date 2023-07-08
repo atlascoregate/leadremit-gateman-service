@@ -5,11 +5,9 @@ use App\Enums\ErrorCode;
 use App\Enums\DcrProvider;
 use Illuminate\Support\Facades\Log;
 use App\ThirdParty\Banks\Gtb\GtbGateway;
-use App\ThirdParty\Banks\Gtb\GtbService;
 use App\ThirdParty\Banks\Uba\UbaGateway;
-use App\ThirdParty\Banks\Uba\UbaService;
 use App\ThirdParty\Banks\Fcmb\FcmbGateway;
-use App\ThirdParty\Banks\Fcmb\FcmbService;
+use App\ThirdParty\Banks\Polaris\PolarisGateway;
 
 trait ProvidersTrait
 {
@@ -24,11 +22,12 @@ trait ProvidersTrait
     public function resolveFromProvider($bankName, $bool_error = false)
     {
         return match ($bankName) {
-            DcrProvider::UBA  => new UbaGateway(new UbaService),
-            DcrProvider::GTB  => new GtbGateway(new GtbService),
-            DcrProvider::FCMB => new FcmbGateway(new FcmbService),
+            DcrProvider::UBA     => new UbaGateway(),
+            DcrProvider::GTB     => new GtbGateway(),
+            DcrProvider::FCMB    => new FcmbGateway(),
+            DcrProvider::POLARIS => new PolarisGateway(),
 
-                # Register more providers here ...
+                # Map more providers here ...
 
 
 
@@ -45,6 +44,8 @@ trait ProvidersTrait
             "GUARANTY TRUST BANK PLC"      => DcrProvider::GTB,
             "UNITED BANK FOR AFRICA PLC"   => DcrProvider::UBA,
             "FIRST CITY MONUMENT BANK PLC" => DcrProvider::FCMB,
+            "POLARIS BANK, LTD."           => DcrProvider::POLARIS,
+            
 
                 # Register new mappings here ... 
 

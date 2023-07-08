@@ -21,5 +21,9 @@ return [
         'product_id'       => env('FCMB_PRODUCT_ID'),
         'subscription_key' => env('FCMB_SUBSCRIPTION_KEY'),
         'terminal_id'      => env('FCMB_TERMINAL_ID'),
+    ],
+    'polaris' => [
+        'base_url' => env('POLARIS_BASE_URL'),
+        'api_key'  => env('POLARIS_API_KEY'),
     ]
 ];

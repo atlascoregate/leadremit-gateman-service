@@ -10,7 +10,6 @@ use App\Enums\CurrencyType;
 use App\Models\Transaction;
 use App\Enums\TransactionType;
 use App\Enums\TransactionStatus;
-use App\Enums\DcrProviderBankMap;
 use Illuminate\Support\Facades\Log;
 use App\Interface\DcrGatewayInterface;
 use App\ThirdParty\Banks\Uba\UbaConstants;
@@ -18,6 +17,8 @@ use App\ThirdParty\Banks\Uba\UbaConstants;
 class UbaGateway implements DcrGatewayInterface
 {
     use MoneyTrait, HashTrait;
+
+    protected $service;
 
     /**
      * The MCC code is used by banks and financial institutions to monitor 
@@ -27,9 +28,9 @@ class UbaGateway implements DcrGatewayInterface
      */
     protected $merchant_category_code = "5133";
 
-    public function __construct(
-        protected UbaService $service
-    ) {
+    public function __construct()
+    {
+        $this->service = new UbaService();
     }
 
     /**
@@ -60,10 +61,11 @@ class UbaGateway implements DcrGatewayInterface
             Log::error(sprintf("Transaction with UUID %s marked as failed", $transaction->uuid));
 
             return $callback([
-                'status' => false,
-                'message' => "An error occured while attempting charge",
-                'gateway_message' => $charge->error->messages[0],
-                'requires_confirmation' => false
+                'status'                    => false,
+                'message'                   => "An error occured while attempting charge",
+                'gateway_message'           => $charge->error->messages[0],
+                'requires_otp_confirmation' => false,
+                'requires_pin'              => false
             ]);
         }
 
@@ -84,28 +86,30 @@ class UbaGateway implements DcrGatewayInterface
                         Log::error(sprintf("Transaction with UUID %s marked as success", $transaction->uuid));
 
                         return $callback([
-                            'status' => true,
-                            'message' => "Charge request successful",
-                            'gateway_message' => $charge->response->response_message,
-                            'requires_confirmation' => false
+                            'status'                    => true,
+                            'message'                   => "Charge request successful",
+                            'gateway_message'           => $charge->response->response_message,
+                            'requires_otp_confirmation' => false,
+                            'requires_pin'              => false
                         ]);
 
                         break;
 
-                    case UbaConstants::REQUIRES_CONFIRMATION:
+                    case UbaConstants::REQUIRES_OTP_CONFIRMATION:
 
                         $transaction->identifier_ref = $charge->response->transaction_number;
                         $transaction->status = TransactionStatus::PROCESSING;
-                        $transaction->requires_confirmation = true;
+                        $transaction->requires_otp_confirmation = true;
                         $transaction->save();
 
                         Log::error(sprintf("Transaction with UUID %s marked as processing", $transaction->uuid));
 
                         return $callback([
-                            'status' => true,
-                            'message' => "Charge request successful",
-                            'gateway_message' => $charge->response->response_message,
-                            'requires_confirmation' => true
+                            'status'                => true,
+                            'message'               => "Charge request successful",
+                            'gateway_message'       => $charge->response->response_message,
+                            'requires_otp_confirmation' => true,
+                            'requires_pin'          => false
                         ]);
 
                         break;
@@ -121,10 +125,11 @@ class UbaGateway implements DcrGatewayInterface
                 Log::error(sprintf("Transaction with UUID %s marked as failed", $transaction->uuid), ['Gateway message' => $response_message]);
 
                 return $callback([
-                    'status' => false,
-                    'message' => "Unable to complete charge",
-                    'gateway_message' => $response_message,
-                    'requires_confirmation' => false
+                    'status'                => false,
+                    'message'               => "Unable to complete charge",
+                    'gateway_message'       => $response_message,
+                    'requires_otp_confirmation' => false,
+                    'requires_pin'          => false
                 ]);
             }
         }
@@ -134,10 +139,11 @@ class UbaGateway implements DcrGatewayInterface
         $transaction->save();
 
         return $callback([
-            'status' => false,
-            'message' => "An error occured while attempting charge",
-            'gateway_message' => null,
-            'requires_confirmation' => false
+            'status'                => false,
+            'message'               => "An error occured while attempting charge",
+            'gateway_message'       => null,
+            'requires_otp_confirmation' => false,
+            'requires_pin'          => false
         ]);
     }
 
@@ -212,10 +218,11 @@ class UbaGateway implements DcrGatewayInterface
         $transaction->save();
 
         return $callback([
-            'status' => false,
-            'message' => "An error occured while attempting charge",
-            'gateway_message' => null,
-            'requires_confirmation' => false
+            'status'                => false,
+            'message'               => "An error occured while attempting charge",
+            'gateway_message'       => null,
+            'requires_otp_confirmation' => false,
+            'requires_pin'          => false
         ]);
     }
 
@@ -233,7 +240,7 @@ class UbaGateway implements DcrGatewayInterface
             'amount'             => -$amount, // Note negative amount
             'reference'          => $this->genUniqRef(),
             'merchant_uuid'      => $transaction->merchant_uuid,
-            'merchant_reference' => $transaction->reference,
+            'merchant_reference' => "", // Todo
             'bin'                => null,
             'last4'              => null,
             'metadata'           => $metadata,
@@ -333,25 +340,27 @@ class UbaGateway implements DcrGatewayInterface
                             'status'                => true,
                             'message'               => "Charge request successful",
                             'gateway_message'       => $refund->response->response_message,
-                            'requires_confirmation' => false
+                            'requires_otp_confirmation' => false,
+                            'requires_pin'          => false
                         ];
 
                         break;
 
-                    case UbaConstants::REQUIRES_CONFIRMATION:
+                    case UbaConstants::REQUIRES_OTP_CONFIRMATION:
 
                         $transaction->identifier_ref = $refund->response->transaction_number;
                         $transaction->status = TransactionStatus::PROCESSING;
-                        $transaction->requires_confirmation = true;
+                        $transaction->requires_otp_confirmation = true;
                         $transaction->save();
 
                         Log::error(sprintf("Transaction with UUID %s marked as processing", $transaction->uuid));
 
                         return [
-                            'status' => true,
-                            'message' => "Charge request successful",
-                            'gateway_message' => $refund->response->response_message,
-                            'requires_confirmation' => true
+                            'status'                => true,
+                            'message'               => "Charge request successful",
+                            'gateway_message'       => $refund->response->response_message,
+                            'requires_otp_confirmation' => true,
+                            'requires_pin'          => false
                         ];
 
                         break;
@@ -370,7 +379,8 @@ class UbaGateway implements DcrGatewayInterface
                     'status'                => false,
                     'message'               => "Unable to complete refund",
                     'gateway_message'       => $response_message,
-                    'requires_confirmation' => false
+                    'requires_otp_confirmation' => false,
+                    'requires_pin'          => false
                 ];
             }
         }
@@ -379,12 +389,13 @@ class UbaGateway implements DcrGatewayInterface
         $transaction->error_message = "An unknown error occured while attempting charge";
         $transaction->save();
 
-        return $callback([
-            'status' => false,
-            'message' => "An error occured while attempting charge",
-            'gateway_message' => null,
-            'requires_confirmation' => false
-        ]);
+        return [
+            'status'                    => false,
+            'message'                   => "An error occured while attempting charge",
+            'gateway_message'           => null,
+            'requires_otp_confirmation' => false,
+            'requires_pin'              => false
+        ];
     }
 
     private function handleSuccessfulRefund($refundResponse, Transaction $transaction): void
@@ -414,7 +425,7 @@ class UbaGateway implements DcrGatewayInterface
     {
         $transaction->identifier_ref = $charge_response->transaction_number;
         $transaction->status = TransactionStatus::PROCESSING;
-        $transaction->requires_confirmation = true;
+        $transaction->requires_otp_confirmation = true;
         $transaction->save();
     }
 

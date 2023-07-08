@@ -3,7 +3,6 @@
 namespace App\Traits;
 
 use App\Enums\ErrorCode;
-use App\Enums\DcrProvider;
 use App\Models\Transaction;
 use App\ThirdParty\Neutrino;
 use Illuminate\Support\Facades\Log;
@@ -18,16 +17,16 @@ trait DcrHelperTrait
      * 
      * @param bool $status  The request status
      * @param string $response_message  The response message from provider or default message
-     * @param bool $requires_confirmation  Specifies if the transaction requires confirmation
+     * @param bool $requires_otp_confirmation  Specifies if the transaction requires confirmation
      * 
-     * @return array  ["status" => bool, "response_message" => string, "requires_confirmation" => bool]
+     * @return array  ["status" => bool, "response_message" => string, "requires_otp_confirmation" => bool]
      */
-    public function chargeResponse($status, $response_message, $requires_confirmation): array
+    public function chargeResponse($status, $response_message, $requires_otp_confirmation): array
     {
         return [
             'status' => $status,
             'response_message' => $response_message,
-            'requires_confirmation' => $requires_confirmation
+            'requires_otp_confirmation' => $requires_otp_confirmation
         ];
     }
 
@@ -100,9 +99,20 @@ trait DcrHelperTrait
      */
     private function enforceUniqueReference()
     {
+        $merchant_uuid = request()->header('x-merchant-uuid');
+        $reference = request()->reference;
+
         Transaction::where([
-            ['merchant_reference', request()->reference],
-            ['merchant_uuid', request()->header('x-merchant-uuid')]
-        ])->exists() && __error("Reference is not unique", ErrorCode::NON_UNIQUE_REFERENCE, 400);
+            ['merchant_reference', $reference],
+            ['merchant_uuid', $merchant_uuid]
+        ])->exists() && $this->nonUniqueReferenceError($reference, $merchant_uuid);
+    }
+
+    private function nonUniqueReferenceError($reference, $merchant_uuid)
+    {
+
+        Log::error(sprintf("Reference %s is not unique for merchant %s", $reference, $merchant_uuid));
+
+        __error(sprintf("Reference %s is not unique", $reference), ErrorCode::NON_UNIQUE_REFERENCE, 400);
     }
 }

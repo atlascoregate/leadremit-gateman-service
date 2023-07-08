@@ -86,7 +86,7 @@ class UbaChargeControllerTest extends TestCase
                     "reference" => $merchant_reference,
                     "message" => "Charge request successful",
                     "gateway_message" => "Press the white button on your UBA token and type the transaction code generated",
-                    "requires_confirmation" => true
+                    "requires_otp_confirmation" => true
                 ]
             ]);
 
@@ -140,7 +140,7 @@ class UbaChargeControllerTest extends TestCase
                     "reference" => $merchant_reference,
                     "message" => "An error occured while attempting charge",
                     "gateway_message" => "Reference: \"custom_reference\" conflicts with an existing transaction",
-                    "requires_confirmation" => false
+                    "requires_otp_confirmation" => false
                 ]
             ]);
 
@@ -202,7 +202,7 @@ class UbaChargeControllerTest extends TestCase
                     "reference" => $merchant_reference,
                     "message" => "Unable to complete charge",
                     "gateway_message" => $gateway_failure_message,
-                    "requires_confirmation" => false
+                    "requires_otp_confirmation" => false
                 ]
             ]);
 

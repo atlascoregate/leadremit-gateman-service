@@ -15,6 +15,7 @@ use App\Factory\ProviderFactory;
 use Illuminate\Http\JsonResponse;
 use App\Exceptions\CustomException;
 use App\Http\Requests\RefundChargeRequest;
+use Illuminate\Support\Facades\Log;
 
 class RefundController extends Controller
 {
@@ -36,7 +37,7 @@ class RefundController extends Controller
      */
     public function __invoke(RefundChargeRequest $request): JsonResponse
     {
-        
+
         $transaction = Transaction::getMerchantTransaction($request->header('x-merchant-uuid'), $request->tranx_reference);
 
         $this->enforceUniqueReference();
@@ -49,18 +50,20 @@ class RefundController extends Controller
 
         $factory = new ProviderFactory;
 
-        $providerClass = isProductionInstance() ? $factory->resolveFromProvider($transaction->provider) : $factory->resolveFromProviderMock();
+        $providerClass = isProductionInstance() ? $factory->resolveFromProvider($transaction->provider) : $factory->resolveFromMockProvider();
 
         $providerName = $providerClass->getProviderName();
 
-        $refundResponse = $providerClass->refund($transaction, function($data)  use ($providerName) {
+        $refund_transaction = $this->createRefundTransaction($transaction);
+
+        $refundResponse = $providerClass->refund($refund_transaction, function ($data)  use ($providerName) {
 
             return (array_key_exists('status', $data) &&
-                array_key_exists('message', $data) && 
-                array_key_exists('gateway_message', $data) && 
+                array_key_exists('message', $data) &&
+                array_key_exists('gateway_message', $data) &&
                 array_key_exists('refund_transaction', $data)) ?
                 $data :
-                 __error("Invalid {$providerName} Gateway refund response", ErrorCode::IMPEMEMTATION_ERROR, 500);
+                __error("Invalid {$providerName} Gateway refund response", ErrorCode::IMPEMEMTATION_ERROR, 500);
         });
 
         return $this->handleRefundResponse($refundResponse, $transaction);
@@ -78,7 +81,7 @@ class RefundController extends Controller
     {
 
         !$refundResponse['status']
-            && __error($refundResponse['response_message'], ErrorCode::CHARGE_ERROR, 400);
+            && __error($refundResponse['response_message'], ErrorCode::REFUND_ERROR, 400);
 
         $client_response = [
             'status'             => ResponseStatus::SUCCESS,
@@ -108,7 +111,15 @@ class RefundController extends Controller
     private function ensureNoRefundOfRefund(Transaction $transaction)
     {
         ($transaction->type === TransactionType::REFUND)
-            && __error("No refund of refund", ErrorCode::REFUND_OF_REFUND, 400);
+            && $this->ensureNoRefundOfRefundError($transaction->uuid);
+    }
+
+    private function ensureNoRefundOfRefundError($transaction_uuid)
+    {
+
+        Log::error(sprintf("Attempt refund of refund transaction with UUID %s", $transaction_uuid));
+
+        __error("No refund of refund", ErrorCode::REFUND_OF_REFUND, 400);
     }
 
     /**
@@ -122,7 +133,15 @@ class RefundController extends Controller
     private function ensureTransactionWasSuccessful(Transaction $transaction): void
     {
         ($transaction->status !== TransactionStatus::SUCCESS)
-            && __error("Unable to process refund", ErrorCode::REFUND_ERROR, 400);
+            && $this->ensureTransactionWasSuccessfulError($transaction->uuid); 
+    }
+
+    private function ensureTransactionWasSuccessfulError($transaction_uuid) {
+
+        Log::error(sprintf("Attempt refund on transaction with unsuccessful status. Transaction UUID: %s", $transaction_uuid));
+
+        __error("Unable to process refund", ErrorCode::REFUND_ERROR, 400);
+
     }
 
     /**
@@ -147,6 +166,4 @@ class RefundController extends Controller
         ($request_amount > $maximum_refundable)
             && __error("Maximum refundable amount is {$maximum_refundable_base_unit}", ErrorCode::ATTEMPTED_EXCESS, 400);
     }
-
-    
 }

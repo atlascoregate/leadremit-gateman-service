@@ -45,7 +45,7 @@ class ProviderFactory
         ]];
     }
 
-    public function resolveFromProviderMock()
+    public function resolveFromMockProvider()
     {
         return new ServiceMocker();
     }

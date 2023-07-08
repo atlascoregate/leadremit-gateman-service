@@ -34,7 +34,9 @@ class TransactionFactory extends Factory
             'local_metadata' => json_encode([]),
             'provider' => TransactionProvider::UBA,
             'type' => TransactionType::COLLECTION,
-            'requires_confirmation' => false,
+            'requires_otp_confirmation' => false,
+            'requires_pin' => false,
+            'environment' => currentEnvironment(),
             'error_message' => null
         ];
     }

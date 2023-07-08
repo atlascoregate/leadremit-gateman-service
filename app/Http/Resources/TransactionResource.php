@@ -24,7 +24,7 @@ class TransactionResource extends JsonResource
             'status' => TransactionStatus::getTextValue($this->status),
             'amount' => $this->toBaseUnit(CurrencyType::NIGERIA, $this->amount),
             'reference' => $this->merchant_reference,
-            'requires_confirmation' => boolval($this->requires_confirmation),
+            'requires_otp_confirmation' => boolval($this->requires_otp_confirmation),
             'provider' => $this->provider,
             'card'     => [
                 'bin'   => $this->bin,

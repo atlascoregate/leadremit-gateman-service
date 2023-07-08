@@ -15,7 +15,8 @@ return new class extends Migration
             $table->id();
             $table->uuid()->index();
             $table->uuid('merchant_uuid')->index();
-            $table->string('reference')->unique();
+            $table->uuid('parent_uuid')->nullable()->index()->comment("For refund transactions only");
+            $table->string('reference')->unique()->comment("Reference used by DCR to make request to other services");
             $table->string('merchant_reference')->index()->comment("Reference provided by the client/merchant");
             $table->string('identifier_ref')->nullable()->comment("Identifier used by provider to track transactions");
             $table->integer('status');
@@ -34,7 +35,8 @@ return new class extends Migration
             $table->json('metadata');
             $table->json('local_metadata')->nullable()->comment("Store extra information particular a transaction type");
             $table->string('provider');
-            $table->boolean('requires_confirmation')->default(false);
+            $table->boolean('requires_otp_confirmation')->default(false);
+            $table->boolean('requires_pin')->default(false);
             $table->boolean('has_refund')->default(false);
             $table->string('error_message')->nullable();
             $table->string('environment');

@@ -56,17 +56,19 @@ class ChargeController extends Controller
             return (array_key_exists('status', $data) &&
                 array_key_exists('message', $data) &&
                 array_key_exists('gateway_message', $data) &&
-                array_key_exists('requires_confirmation', $data)) ?
+                array_key_exists('requires_pin', $data) &&
+                array_key_exists('requires_otp_confirmation', $data)) ?
                 $data :
                 __error("Invalid {$providerName} Gateway charge response", ErrorCode::IMPEMEMTATION_ERROR, 500);
         });
 
         $client_response = [
-            'status'                => $response['status'] ? ResponseStatus::SUCCESS : ResponseStatus::ERROR,
-            'reference'             => $transaction->merchant_reference,
-            'message'               => $response['message'],
-            'gateway_message'       => $response['gateway_message'],
-            'requires_confirmation' => $response['status'] ? $response['requires_confirmation'] : false
+            'status'                    => $response['status'] ? ResponseStatus::SUCCESS : ResponseStatus::ERROR,
+            'reference'                 => $transaction->merchant_reference,
+            'message'                   => $response['message'],
+            'gateway_message'           => $response['gateway_message'],
+            'requires_otp_confirmation' => $response['status'] ? $response['requires_otp_confirmation'] : false,
+            'requires_pin'              => $response['requires_pin']
         ];
 
         return $this->ok('Charge Attempted', $client_response);

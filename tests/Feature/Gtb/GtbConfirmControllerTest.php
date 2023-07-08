@@ -53,17 +53,17 @@ class GtbConfirmControllerTest extends TestCase
         $cvv                 = encrypt("123");
 
         $tr = Transaction::factory()->create([
-                'merchant_reference'    => $merchant_reference,
-                'merchant_uuid'         => $merchant->uuid,
-                'identifier_ref'        => $provider_identifier,
-                'status'                => TransactionStatus::PROCESSING,
-                'bin'                   => $bin,
-                'last4'                 => $last4,
-                'amount'                => $amount_unit,
-                'provider'              => DcrProvider::GTB,
-                'local_metadata'        => json_encode(['pan' => $pan, 'cvv' => $cvv]),
-                'requires_confirmation' => true
-            ]);
+            'merchant_reference'    => $merchant_reference,
+            'merchant_uuid'         => $merchant->uuid,
+            'identifier_ref'        => $provider_identifier,
+            'status'                => TransactionStatus::PROCESSING,
+            'bin'                   => $bin,
+            'last4'                 => $last4,
+            'amount'                => $amount_unit,
+            'provider'              => DcrProvider::GTB,
+            'local_metadata'        => json_encode(['pan' => $pan, 'cvv' => $cvv]),
+            'requires_otp_confirmation' => true
+        ]);
 
 
         Http::fake([
@@ -116,5 +116,4 @@ class GtbConfirmControllerTest extends TestCase
         $this->assertNotNull($transaction->identifier_ref);
         $this->assertNull($transaction->error_message);
     }
-
 }

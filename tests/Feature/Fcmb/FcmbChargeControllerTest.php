@@ -91,7 +91,7 @@ class FcmbChargeControllerTest extends TestCase
                     "reference" => $merchant_reference,
                     "message" => "Enter OTP sent to your phone/email",
                     "gateway_message" => "Operation was successful",
-                    "requires_confirmation" => true
+                    "requires_otp_confirmation" => true
                 ]
             ]);
 
