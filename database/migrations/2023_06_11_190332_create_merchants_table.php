@@ -13,12 +13,9 @@ return new class extends Migration
     {
         Schema::create('merchants', function (Blueprint $table) {
             $table->id();
-            $table->uuid('uuid')->index();
-            $table->string("name");
-            $table->string("email")->unique();
-            $table->string("bvn")->unique();
-            $table->string("test_key");
-            $table->string("live_key");
+            $table->string("name", 100);
+            $table->unsignedBigInteger("merchant_id")->index()->unique();
+            $table->string("api_key", 60)->unique();
             $table->timestamps();
         });
     }

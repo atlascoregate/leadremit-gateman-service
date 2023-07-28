@@ -13,19 +13,11 @@ use App\Traits\DcrHelperTrait;
 use App\Enums\TransactionStatus;
 use App\Factory\ProviderFactory;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\Log;
 use App\Http\Requests\ChargeCardRequest;
-use App\Http\Resources\TransactionResource;
 
 class ChargeController extends Controller
 {
     use MoneyTrait, HashTrait, DcrHelperTrait;
-
-
-    public function __construct()
-    {
-        $this->middleware('api.header');
-    }
 
     /**
      * Charge a card 
@@ -36,43 +28,61 @@ class ChargeController extends Controller
      */
     public function __invoke(ChargeCardRequest $request): JsonResponse
     {
+
         $this->enforceUniqueReference();
 
         $bin = $this->extractCardBin($request->pan);
 
         $factory = new ProviderFactory;
 
-        [$providerClass, $card] = isProductionInstance() ? $factory->resolveFromBin($bin) : $factory->resolveFromBinMock();
+        [$providerClass, $cardInfo] = isProductionInstance() ? $factory->resolveFromBin($bin) : $factory->resolveFromBinMock();
 
         $providerName = $providerClass->getProviderName();
 
         $transaction = $this->createTransaction([
-            'card'         => $card,
+            'card'         => $cardInfo,
             'providerName' => $providerName,
         ]);
 
         $response = $providerClass->charge($transaction, function ($data) use ($providerName) {
 
-            return (array_key_exists('status', $data) &&
-                array_key_exists('message', $data) &&
-                array_key_exists('gateway_message', $data) &&
-                array_key_exists('requires_pin', $data) &&
-                array_key_exists('requires_otp_confirmation', $data)) ?
-                $data :
+            if (isset(
+                $data['status'],
+                $data['message'],
+                $data['gateway_message'],
+                $data['requires_pin'],
+                $data['requires_otp_confirmation']
+            )) {
+                return $data;
+            } else {
                 __error("Invalid {$providerName} Gateway charge response", ErrorCode::IMPEMEMTATION_ERROR, 500);
+            }
         });
 
-        $client_response = [
-            'status'                    => $response['status'] ? ResponseStatus::SUCCESS : ResponseStatus::ERROR,
-            'reference'                 => $transaction->merchant_reference,
-            'message'                   => $response['message'],
-            'gateway_message'           => $response['gateway_message'],
-            'requires_otp_confirmation' => $response['status'] ? $response['requires_otp_confirmation'] : false,
-            'requires_pin'              => $response['requires_pin']
-        ];
+        $client_response = $this->buildClientResponse($response, $transaction);
 
         return $this->ok('Charge Attempted', $client_response);
     }
+
+    private function buildClientResponse(array $response, $transaction): array
+    {
+        $status = $response['status'] ? ResponseStatus::SUCCESS : ResponseStatus::ERROR;
+
+        return [
+            'status'                    => $status,
+            'reference'                 => $transaction->merchant_reference,
+            'message'                   => $response['message'],
+            'gateway_message'           => $response['gateway_message'],
+            'requires_otp_confirmation' => $status ? $response['requires_otp_confirmation'] : false,
+            'requires_pin'              => $response['requires_pin'],
+        ];
+    }
+
+
+
+
+
+
 
     /**
      * Save the transaction
@@ -88,7 +98,7 @@ class ChargeController extends Controller
         return Transaction::create([
             'amount'             => $this->toSmallestUnit(CurrencyType::NIGERIA, $request->amount),
             'reference'          => $this->genUniqRef(),
-            'merchant_uuid'      => $request->header('x-merchant-uuid'),
+            'merchant_id'        => $request->merchant_id,
             'merchant_reference' => $request->reference,
             'bin'                => $this->extractCardBin($request->pan),
             'last4'              => $this->extractlast4($request->pan),

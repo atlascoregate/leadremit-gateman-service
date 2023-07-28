@@ -16,7 +16,7 @@ class Transaction extends Model
     public static function getMerchantTransaction($merchant_uuid, $merchant_tranx_reference)
     {
         $tranx = self::where([
-            ['merchant_uuid', $merchant_uuid],
+            ['merchant_id', $merchant_uuid],
             ['merchant_reference', $merchant_tranx_reference]
         ])->first();
 

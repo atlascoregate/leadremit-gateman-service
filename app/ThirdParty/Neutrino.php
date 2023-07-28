@@ -31,8 +31,7 @@ class Neutrino
     public function binLookup($bin)
     {
         return $this->postRequest(self::BIN_LOOKUP, [
-            'bin-number' => $bin,
-            'customer-ip' => '',
+            'bin-number' => $bin
         ])->json();
     }
 }

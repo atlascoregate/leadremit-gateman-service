@@ -58,7 +58,7 @@ trait DcrHelperTrait
         Log::debug(sprintf("Attempting to resolve card issuer bank for BIN %s", $bin));
 
         // Only use redis in production environmant so testing will always mock http requests  
-        $panData = app()->environment('production') ? Redis::get($bin) : null;
+        $panData = !app()->environment('testing') ? Redis::get($bin) : null;
 
         if ($panData) {
 
@@ -99,12 +99,12 @@ trait DcrHelperTrait
      */
     private function enforceUniqueReference()
     {
-        $merchant_uuid = request()->header('x-merchant-uuid');
+        $merchant_uuid = request()->header('x-merchant-id');
         $reference = request()->reference;
 
         Transaction::where([
             ['merchant_reference', $reference],
-            ['merchant_uuid', $merchant_uuid]
+            ['merchant_id', $merchant_uuid]
         ])->exists() && $this->nonUniqueReferenceError($reference, $merchant_uuid);
     }
 

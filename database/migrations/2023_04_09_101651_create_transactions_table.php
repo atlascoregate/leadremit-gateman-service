@@ -14,7 +14,7 @@ return new class extends Migration
         Schema::create('transactions', function (Blueprint $table) {
             $table->id();
             $table->uuid()->index();
-            $table->uuid('merchant_uuid')->index();
+            $table->unsignedBigInteger('merchant_id')->index();
             $table->uuid('parent_uuid')->nullable()->index()->comment("For refund transactions only");
             $table->string('reference')->unique()->comment("Reference used by DCR to make request to other services");
             $table->string('merchant_reference')->index()->comment("Reference provided by the client/merchant");

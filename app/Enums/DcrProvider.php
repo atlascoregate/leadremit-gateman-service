@@ -7,9 +7,10 @@ namespace App\Enums;
  */
 class DcrProvider
 {
-    const UBA     = "UBA";
-    const GTB     = "GTB";
-    const ECO     = "ECO";
-    const FCMB    = "FCMB";
-    const POLARIS = "POLARIS";
+    const UBA      = "UBA";
+    const GTB      = "GTB";
+    const ECO      = "ECO";
+    const FCMB     = "FCMB";
+    const POLARIS  = "POLARIS";
+    const PAYSTACK = "PAYSTACK";
 }
