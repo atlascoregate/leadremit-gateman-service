@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\ErrorCode;
 use App\Enums\ChannelStatus;
+use App\Enums\ErrorMessage;
 use Exception;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -31,9 +32,15 @@ class Channel extends Model
 
     public static function getDefaultProvider()
     {
-
         $defaultProvider = self::whereIsDefault(true)->value('name');
 
-        return $defaultProvider ? $defaultProvider : __error("No default provider set to handle transaction", ErrorCode::NO_IMPLEMENTATION, 500);
+        return $defaultProvider ? $defaultProvider : self::noDefaultProvider(); 
+    }
+
+    private function noDefaultProvider() {
+        
+        Log::error("No default provider set to handle transactions");
+
+        __error(ErrorMessage::PROCESSING_ERROR, 500);
     }
 }

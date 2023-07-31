@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\ErrorCode;
+use App\Enums\ErrorMessage;
 use Illuminate\Support\Str;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -20,7 +21,7 @@ class Transaction extends Model
             ['merchant_reference', $merchant_tranx_reference]
         ])->first();
 
-        return $tranx ? $tranx : __error("Transaction not found", ErrorCode::TRANSACTION_NOT_FOUND, 404);
+        return $tranx ? $tranx : __error(ErrorMessage::TRANSACTION_NOT_FOUND, 404);
     }
 
     protected static function boot()

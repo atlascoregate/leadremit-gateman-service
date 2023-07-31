@@ -47,25 +47,6 @@ class ChargeController extends Controller
         return $providerClass->charge($transaction);
     }
 
-    private function buildClientResponse(array $response, $transaction): array
-    {
-        $status = $response['status'] ? ResponseStatus::SUCCESS : ResponseStatus::ERROR;
-
-        return [
-            'status'                    => $status,
-            'reference'                 => $transaction->merchant_reference,
-            'message'                   => $response['message'],
-            'gateway_message'           => $response['gateway_message'],
-            'requires_otp_confirmation' => $status ? $response['requires_otp_confirmation'] : false,
-            'requires_pin'              => $response['requires_pin'],
-        ];
-    }
-
-
-
-
-
-
 
     /**
      * Save the transaction

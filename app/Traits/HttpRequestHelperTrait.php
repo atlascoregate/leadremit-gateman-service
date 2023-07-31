@@ -4,6 +4,7 @@ namespace App\Traits;
 
 use App\Events\RpcCall;
 use App\Enums\ErrorCode;
+use App\Enums\ErrorMessage;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Http\Client\ConnectionException;
 
@@ -30,7 +31,7 @@ trait HttpRequestHelperTrait
 
             Log::error(sprintf("Unable to establish connection with %s", get_class($this)));
 
-            __error("Unable to establish connection with gateway", ErrorCode::CONNECTION_ERROR, 500);
+            __error(ErrorMessage::PROCESSING_ERROR, 500);
         }
     }
 

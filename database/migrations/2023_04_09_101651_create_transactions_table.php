@@ -34,8 +34,7 @@ return new class extends Migration
             $table->json('metadata');
             $table->json('local_metadata')->nullable()->comment("Store extra information particular a transaction type");
             $table->string('provider');
-            $table->boolean('requires_otp_confirmation')->default(false);
-            $table->boolean('requires_pin')->default(false);
+            $table->string('expecting')->nullable()->comment("What a processing transaction expects to proceed e.g send_pin, send_otp");
             $table->boolean('has_refund')->default(false);
             $table->string('gateway_message')->nullable();
             $table->string('environment');

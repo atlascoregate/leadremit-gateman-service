@@ -2,9 +2,10 @@
 
 namespace App\Traits;
 
-use App\Enums\ErrorCode;
+use App\Enums\ErrorMessage;
 use App\Models\Transaction;
 use App\ThirdParty\Neutrino;
+use App\Enums\TransactionStatus;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Redis;
 
@@ -91,6 +92,18 @@ trait DcrHelperTrait
     }
 
 
+
+    protected function ensureTransactionProcessing(Transaction $transaction): void
+    {
+        if ($transaction->status !== TransactionStatus::PROCESSING) {
+
+            Log::debug(sprintf("Cannot perform operation on transaction %s because it is not in a processing state", $transaction->reference));
+
+            __error(ErrorMessage::TRANSACTION_STATUS_CHANGED, 400);
+        }
+    }
+
+
     /**
      * Checks if the supplied reference is unique
      * 
@@ -114,6 +127,6 @@ trait DcrHelperTrait
 
         Log::error(sprintf("Reference %s is not unique for merchant %s", $reference, $merchant_uuid));
 
-        __error(sprintf("Reference %s is not unique", $reference), ErrorCode::NON_UNIQUE_REFERENCE, 400);
+        __error(sprintf(ErrorMessage::NON_UNIQUE_REFERENCE, $reference), 400);
     }
 }

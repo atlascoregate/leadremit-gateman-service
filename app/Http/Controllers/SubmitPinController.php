@@ -2,17 +2,18 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\EnvironmentType;
-use App\Enums\ErrorCode;
+use App\Enums\ErrorMessage;
 use App\Models\Transaction;
-use Illuminate\Http\Request;
-use App\Enums\TransactionStatus;
+use App\Enums\ExpectingType;
+use App\Enums\EnvironmentType;
+use App\Traits\DcrHelperTrait;
 use App\Factory\ProviderFactory;
 use Illuminate\Http\JsonResponse;
 use App\Http\Requests\SubmitPinRequest;
 
 class SubmitPinController extends Controller
 {
+    use DcrHelperTrait;
     /**
      * Submit PIN to proceed with transaction 
      * 
@@ -24,7 +25,7 @@ class SubmitPinController extends Controller
     {
         $transaction = Transaction::getMerchantTransaction($request->merchant_id, $request->reference);
 
-        $this->enforceProcessingTransaction($transaction);
+        $this->ensureTransactionProcessing($transaction);
 
         $factory = new ProviderFactory;
 
@@ -35,12 +36,10 @@ class SubmitPinController extends Controller
         return $providerClass->submitPin($transaction, $request->pin);
     }
 
-    protected function enforceProcessingTransaction(Transaction $transaction): void
+
+    public function ensureExpectingPin(Transaction $transaction)
     {
 
-        if ($transaction->status !== TransactionStatus::PROCESSING) {
-
-            __error("Transaction status has changed", ErrorCode::TRANSACTION_STATUS_CHANGED, 400);
-        }
+        $transaction->expecting !== ExpectingType::SEND_PIN && __error(ErrorMessage::EXPECTING_OTP, 400);
     }
 }

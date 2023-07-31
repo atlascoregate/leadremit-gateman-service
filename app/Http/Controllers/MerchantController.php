@@ -16,7 +16,7 @@ class MerchantController extends Controller
 
         $merchant = Merchant::create($request->validated());
 
-        return $this->ok(ResponseStatus::SUCCESS, new MerchantResource($merchant));
+        return $this->ok("Merchant created", new MerchantResource($merchant), 201);
     }
 
     public function show($merchant_uuid) {

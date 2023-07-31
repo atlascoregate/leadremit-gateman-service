@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\ErrorCode;
+use App\Enums\ErrorMessage;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 
@@ -20,7 +21,7 @@ class Merchant extends Model
             ['merchant_id', $merchantId]
         ])->first();
 
-        return $merchant ? $merchant : __error("Merchant not found", ErrorCode::MERCHANT_NOT_FOUND, 404);
+        return $merchant ? $merchant : __error(ErrorMessage::MERCHANT_NOT_FOUND, 404);
     }
 
 }

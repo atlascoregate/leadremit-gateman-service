@@ -59,18 +59,12 @@ class Handler extends ExceptionHandler
 
             $http_status_code = $e->getCode();
 
-            if (strpos($message, "||") !== false) {
-
-                [$message, $error_code] = explode("||", $message);
-
-                return $this->error($message, $error_code, $http_status_code);
-            }
-            return $this->error($message, ErrorCode::UNDOCUMENTED_ERROR, $http_status_code);
+            return $this->error($message, $http_status_code);
         });
 
 
         $this->renderable(function (NotFoundHttpException $e, $request) {
-            return $this->error("Resource not found", [], 404);
+            return $this->error("Resource not found", 404);
         });
     }
 }
