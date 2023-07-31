@@ -6,11 +6,11 @@ use App\Models\Channel;
 use App\Enums\ErrorCode;
 use App\Enums\DcrProvider;
 use Illuminate\Support\Facades\Log;
-use App\ThirdParty\Banks\Gtb\GtbGateway;
-use App\ThirdParty\Banks\Uba\UbaGateway;
-use App\ThirdParty\Banks\Fcmb\FcmbGateway;
-use App\ThirdParty\Banks\Polaris\PolarisGateway;
-use App\ThirdParty\Banks\Paystack\PaystackGateway;
+use App\ThirdParty\Providers\Gtb\GtbGateway;
+use App\ThirdParty\Providers\Uba\UbaGateway;
+use App\ThirdParty\Providers\Fcmb\FcmbGateway;
+use App\ThirdParty\Providers\Polaris\PolarisGateway;
+use App\ThirdParty\Providers\Paystack\PaystackGateway;
 
 trait ProvidersTrait
 {

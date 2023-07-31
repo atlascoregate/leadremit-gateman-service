@@ -14,7 +14,7 @@ if (!function_exists('isProductionInstance')) {
 
     function isProductionInstance(): bool
     {
-        return strtolower(getenv("API_INSTANCE"))  === "production";
+        return strtolower(config('gateman.api_instance'))  === "production";
     }
 }
 

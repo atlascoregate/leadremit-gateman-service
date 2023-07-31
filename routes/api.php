@@ -8,11 +8,14 @@ use App\Http\Controllers\ChargeController;
 use App\Http\Controllers\RefundController;
 use App\Http\Controllers\MerchantController;
 use App\Http\Controllers\ConfirmationController;
-
+use App\Http\Controllers\SubmitPinController;
 
 Route::middleware(['api.header'])->group(function () {
+
     Route::post('charge', ChargeController::class);
-    Route::post('confirm', ConfirmationController::class);
+
+    Route::post('submit-pin', SubmitPinController::class);
+
     Route::get('query/{reference}', QueryController::class);
     Route::post('refund', RefundController::class);
     

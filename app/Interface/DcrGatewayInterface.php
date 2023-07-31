@@ -4,30 +4,28 @@ namespace App\Interface;
 
 use App\Http\Requests\ChargeCardRequest;
 use App\Models\Transaction;
+use Illuminate\Http\JsonResponse;
 
 interface DcrGatewayInterface
 {
 
-
     /**
      * Charge the provider
-     * 
      * @param Transaction $transaction
-     * @param callable $callback Enforces expected response
+     * 
      * @return array
      */
-    public function charge(Transaction $transaction, callable $callback): array;
+    public function charge(Transaction $transaction): JsonResponse;
 
     /**
-     * Confirm transactions that require an extra layer of validation
+     * Submit pin to proceed with transaction
      * 
-     * @param string|int $token
      * @param Transaction $transaction
-     * @param callable $callback Enforces expected response
+     * @param string $pin
      * 
-     * @return array
+     * @return JsonResponse
      */
-    public function confirm(mixed $token, Transaction $transaction, callable $callback): array;
+    public function submitPin(Transaction $transaction, string $pin): JsonResponse;
 
     /**
      * Refund a successfully charged amount

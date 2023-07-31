@@ -1,6 +1,6 @@
 <?php
 
-namespace App\ThirdParty\Banks\Gtb;
+namespace App\ThirdParty\Providers\Gtb;
 
 
 use App\Utilities\Utility;

@@ -9,6 +9,7 @@ use App\Traits\HttpResponseTrait;
 use App\Exceptions\CustomException;
 use Laravel\Passport\Exceptions\OAuthServerException;
 use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class Handler extends ExceptionHandler
 {
@@ -65,6 +66,11 @@ class Handler extends ExceptionHandler
                 return $this->error($message, $error_code, $http_status_code);
             }
             return $this->error($message, ErrorCode::UNDOCUMENTED_ERROR, $http_status_code);
+        });
+
+
+        $this->renderable(function (NotFoundHttpException $e, $request) {
+            return $this->error("Resource not found", [], 404);
         });
     }
 }

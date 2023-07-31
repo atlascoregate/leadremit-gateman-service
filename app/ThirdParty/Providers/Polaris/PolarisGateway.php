@@ -1,6 +1,6 @@
 <?php
 
-namespace App\ThirdParty\Banks\Polaris;
+namespace App\ThirdParty\Providers\Polaris;
 
 use App\Traits\HashTrait;
 use App\Enums\DcrProvider;

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\ThirdParty\Banks\Paystack;
+namespace App\ThirdParty\Providers\Paystack;
 
 use App\Utilities\Utility;
 use Illuminate\Support\Facades\Http;
@@ -11,13 +11,15 @@ class PaystackService
 {
     use HttpRequestHelperTrait;
 
-    const CHARGE = '/charge';
+    const CHARGE     = '/charge';
 
-    const VALIDATE = '/api/validate';
+    const SUBMIT_PIN = '/charge/submit_pin';
 
-    const QUERY = '/api/query/:reference';
+    const SUBMIT_OTP = '/charge/submit_otp';
 
-    const REFUND = '/api/refund';
+    const QUERY      = '/api/query/:reference';
+
+    const REFUND     = '/api/refund';
 
     private $clientInstance;
 
@@ -38,10 +40,16 @@ class PaystackService
         return $this->postRequest(self::CHARGE, $payload);
     }
 
-    public function validate($payload)
+    public function submitPin($payload)
     {
 
-        return $this->postRequest(self::VALIDATE, $payload);
+        return $this->postRequest(self::SUBMIT_PIN, $payload);
+    }
+
+    public function submitOtp($payload)
+    {
+
+        return $this->postRequest(self::SUBMIT_OTP, $payload);
     }
 
     public function query($reference)

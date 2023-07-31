@@ -1,6 +1,6 @@
 <?php
 
-namespace App\ThirdParty\Banks\Uba;
+namespace App\ThirdParty\Providers\Uba;
 
 class UbaConstants
 {

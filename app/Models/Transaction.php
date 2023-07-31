@@ -13,10 +13,10 @@ class Transaction extends Model
 
     protected $guarded = [];
 
-    public static function getMerchantTransaction($merchant_uuid, $merchant_tranx_reference)
+    public static function getMerchantTransaction($merchant_id, $merchant_tranx_reference)
     {
         $tranx = self::where([
-            ['merchant_id', $merchant_uuid],
+            ['merchant_id', $merchant_id],
             ['merchant_reference', $merchant_tranx_reference]
         ])->first();
 

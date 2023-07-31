@@ -14,6 +14,7 @@ use App\Enums\TransactionStatus;
 use App\Factory\ProviderFactory;
 use Illuminate\Http\JsonResponse;
 use App\Http\Requests\ChargeCardRequest;
+use App\Http\Resources\ChargeResponseResource;
 
 class ChargeController extends Controller
 {
@@ -28,11 +29,10 @@ class ChargeController extends Controller
      */
     public function __invoke(ChargeCardRequest $request): JsonResponse
     {
-
         $this->enforceUniqueReference();
-
+        
         $bin = $this->extractCardBin($request->pan);
-
+        
         $factory = new ProviderFactory;
 
         [$providerClass, $cardInfo] = isProductionInstance() ? $factory->resolveFromBin($bin) : $factory->resolveFromBinMock();
@@ -41,27 +41,10 @@ class ChargeController extends Controller
 
         $transaction = $this->createTransaction([
             'card'         => $cardInfo,
-            'providerName' => $providerName,
+            'providerName' => $providerName
         ]);
 
-        $response = $providerClass->charge($transaction, function ($data) use ($providerName) {
-
-            if (isset(
-                $data['status'],
-                $data['message'],
-                $data['gateway_message'],
-                $data['requires_pin'],
-                $data['requires_otp_confirmation']
-            )) {
-                return $data;
-            } else {
-                __error("Invalid {$providerName} Gateway charge response", ErrorCode::IMPEMEMTATION_ERROR, 500);
-            }
-        });
-
-        $client_response = $this->buildClientResponse($response, $transaction);
-
-        return $this->ok('Charge Attempted', $client_response);
+        return $providerClass->charge($transaction);
     }
 
     private function buildClientResponse(array $response, $transaction): array

@@ -100,11 +100,12 @@ trait DcrHelperTrait
     private function enforceUniqueReference()
     {
         $merchant_uuid = request()->header('x-merchant-id');
+        $merchant_id = request()->merchant_id;
         $reference = request()->reference;
 
         Transaction::where([
             ['merchant_reference', $reference],
-            ['merchant_id', $merchant_uuid]
+            ['merchant_id', $merchant_id]
         ])->exists() && $this->nonUniqueReferenceError($reference, $merchant_uuid);
     }
 

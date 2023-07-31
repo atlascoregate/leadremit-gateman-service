@@ -1,6 +1,6 @@
 <?php
 
-namespace App\ThirdParty\Banks\Fcmb;
+namespace App\ThirdParty\Providers\Fcmb;
 
 use App\Utilities\Utility;
 use Illuminate\Support\Facades\Http;
