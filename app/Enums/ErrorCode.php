@@ -25,4 +25,6 @@ class ErrorCode
     const MISSING_HEADER             = "MISSING_HEADER";
     const INVALID_CREDENTIALS        = "INVALID_CREDENTIALS";
     const CANNOT_RESOLVE_BIN         = "CANNOT_RESOLVE_BIN";
+    const CONNECTION_ERROR           = "CONNECTION_ERROR";
+
 }

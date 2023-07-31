@@ -16,6 +16,9 @@ class DatabaseSeeder extends Seeder
             'merchant_id' => '1234567899'
         ]);
 
+
+        $this->call(ChannelSeeder::class);
+
         // \App\Models\User::factory()->create([
         //     'name' => 'Test User',
         //     'email' => 'test@example.com',

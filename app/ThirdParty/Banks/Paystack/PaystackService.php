@@ -11,7 +11,7 @@ class PaystackService
 {
     use HttpRequestHelperTrait;
 
-    const CHARGE = '/api/charge';
+    const CHARGE = '/charge';
 
     const VALIDATE = '/api/validate';
 
@@ -24,19 +24,18 @@ class PaystackService
     public function __construct()
     {
 
-        // $uba_config = config('dcr.uba');
+        $config = config('dcr.paystack');
 
-        // $this->clientInstance = Http::withHeaders([
-        //     "Content-Type" => "application/json",
-        //     "cache-control" => "no-cache"
-        // ])->withToken(Utility::throwFalsey($uba_config['api_key']))
-        //     ->baseUrl(Utility::throwFalsey($uba_config['base_url']));
+        $this->clientInstance = Http::withHeaders([
+            "Content-Type" => "application/json",
+            "cache-control" => "no-cache"
+        ])->withToken(Utility::throwFalsey($config['api_key']))
+            ->baseUrl(Utility::throwFalsey($config['base_url']));
     }
 
     public function charge($payload)
     {
-        dd($payload);
-        // return $this->postRequest(self::CHARGE, $payload);
+        return $this->postRequest(self::CHARGE, $payload);
     }
 
     public function validate($payload)

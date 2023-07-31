@@ -38,7 +38,7 @@ return new class extends Migration
             $table->boolean('requires_otp_confirmation')->default(false);
             $table->boolean('requires_pin')->default(false);
             $table->boolean('has_refund')->default(false);
-            $table->string('error_message')->nullable();
+            $table->string('gateway_message')->nullable();
             $table->string('environment');
 
             $table->timestamps();

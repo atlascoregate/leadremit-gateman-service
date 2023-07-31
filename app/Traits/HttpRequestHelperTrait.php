@@ -3,6 +3,9 @@
 namespace App\Traits;
 
 use App\Events\RpcCall;
+use App\Enums\ErrorCode;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Http\Client\ConnectionException;
 
 trait HttpRequestHelperTrait
 {
@@ -16,12 +19,19 @@ trait HttpRequestHelperTrait
      */
     protected function postRequest($url, array $data, $log = true)
     {
+        try {
 
-        $response = $this->clientInstance->post($url, $data);
+            $response = $this->clientInstance->post($url, $data);
 
-        $log && event(new RpcCall(get_class($this), $url, 'POST', $response->json(), $data));
+            $log && event(new RpcCall(get_class($this), $url, 'POST', $response->json(), $data));
 
-        return $response;
+            return $response;
+        } catch (ConnectionException $th) {
+
+            Log::error(sprintf("Unable to establish connection with %s", get_class($this)));
+
+            __error("Unable to establish connection with gateway", ErrorCode::CONNECTION_ERROR, 500);
+        }
     }
 
     protected function getRequest($url, $log = false)

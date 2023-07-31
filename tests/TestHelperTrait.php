@@ -39,8 +39,8 @@ trait TestHelperTrait
         $this->merchant = $merchant =  Merchant::factory()->create();
 
         $this->headers = [
-            'x-api-key'       => $merchant->live_key,
-            'x-merchant-uuid' => $merchant->uuid
+            'x-api-key'     => $merchant->api_key,
+            'x-merchant-id' => $merchant->uuid
         ];
     }
 }

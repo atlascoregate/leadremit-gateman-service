@@ -21,20 +21,24 @@ class TransactionResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            'status' => TransactionStatus::getTextValue($this->status),
-            'amount' => $this->toBaseUnit(CurrencyType::NIGERIA, $this->amount),
-            'reference' => $this->merchant_reference,
-            'requires_otp_confirmation' => boolval($this->requires_otp_confirmation),
-            'provider' => $this->provider,
+            'status'          => TransactionStatus::getTextValue($this->status),
+            'amount'          => $this->toBaseUnit(CurrencyType::NIGERIA, $this->amount),
+            'reference'       => $this->merchant_reference,
+            'channel'         => $this->provider,
+            'gateway_message' => $this->error_message,
             'card'     => [
-                'bin'   => $this->bin,
-                'last4' => $this->last4,
+                'bin'          => $this->bin,
+                'last4'        => $this->last4,
                 'expiry_month' => $this->expiry_month,
-                'expiry_year' => $this->expiry_year
+                'expiry_year'  => $this->expiry_year
             ],
-            'metadata' => (object) json_decode($this->metadata),
+            'auth' => [
+                'requires_otp_confirmation' => boolval($this->requires_otp_confirmation),
+                'requires_pin'              => boolval($this->requires_pin),
+            ],
+            'metadata'    => (object) json_decode($this->metadata),
             'environment' => currentEnvironment(),
-            'created' => $this->created_at,
+            'created'     => $this->created_at,
         ];
     }
 }

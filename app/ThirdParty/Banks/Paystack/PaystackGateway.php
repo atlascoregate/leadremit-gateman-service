@@ -7,13 +7,14 @@ use App\Traits\HashTrait;
 use App\Enums\DcrProvider;
 use App\Traits\MoneyTrait;
 use App\Enums\CurrencyType;
+use App\Enums\ErrorMessage;
 use App\Models\Transaction;
 use App\Enums\TransactionType;
 use App\Enums\TransactionStatus;
 use Illuminate\Support\Facades\Log;
 use App\Interface\DcrGatewayInterface;
-use App\ThirdParty\Banks\Paystack\PaystackService;
 use App\ThirdParty\Banks\Uba\UbaConstants;
+use App\ThirdParty\Banks\Paystack\PaystackService;
 
 class PaystackGateway implements DcrGatewayInterface
 {
@@ -43,93 +44,112 @@ class PaystackGateway implements DcrGatewayInterface
 
         $charge = json_decode($charge->body());
 
-        Log::debug(sprintf("Transaction with UUID %s charge response: \n %s", $transaction->uuid, json_encode($charge)));
+        if (!$charge->status) {
 
-        if (isset($charge->error->messages) && is_array($charge->error->messages)) {
+            Log::debug(sprintf("Transaction with UUID %s charge attempt failed. Response: \n %s", $transaction->uuid, json_encode($charge)));
 
-            $transaction->status = TransactionStatus::FAILED;
-            $transaction->error_message = join(',', $charge->error->messages);
+            $transaction->status          = TransactionStatus::FAILED;
+            $transaction->gateway_message = $charge->data->message;
             $transaction->save();
-
-            Log::error(sprintf("Transaction with UUID %s marked as failed", $transaction->uuid));
 
             return $callback([
                 'status'                    => false,
-                'message'                   => "An error occured while attempting charge",
-                'gateway_message'           => $charge->error->messages[0],
+                'message'                   => ErrorMessage::TRANSACTION_FAILED,
+                'gateway_message'           => $charge->data->message,
                 'requires_otp_confirmation' => false,
                 'requires_pin'              => false
             ]);
         }
 
 
-        // Check if the response contains the necessary response code
-        if (isset($charge->response) && isset($charge->response->response_code)) {
+        dd($charge);
 
-            // Check if the response code indicates a successful transaction
-            if (in_array($charge->response->response_code, UbaConstants::charge_success_response_codes())) {
 
-                // Handle successful case
-                switch ($charge->response->response_code) {
-                    case UbaConstants::SUCCESSFUL:
+        // if (isset($charge->error->messages) && is_array($charge->error->messages)) {
 
-                        $transaction->status = TransactionStatus::SUCCESS;
-                        $transaction->save();
+        //     $transaction->status = TransactionStatus::FAILED;
+        //     $transaction->error_message = join(',', $charge->error->messages);
+        //     $transaction->save();
 
-                        Log::error(sprintf("Transaction with UUID %s marked as success", $transaction->uuid));
+        //     Log::error(sprintf("Transaction with UUID %s marked as failed", $transaction->uuid));
 
-                        return $callback([
-                            'status'                    => true,
-                            'message'                   => "Charge request successful",
-                            'gateway_message'           => $charge->response->response_message,
-                            'requires_otp_confirmation' => false,
-                            'requires_pin'              => false
-                        ]);
+        //     return $callback([
+        //         'status'                    => false,
+        //         'message'                   => "An error occured while attempting charge",
+        //         'gateway_message'           => $charge->error->messages[0],
+        //         'requires_otp_confirmation' => false,
+        //         'requires_pin'              => false
+        //     ]);
+        // }
 
-                        break;
 
-                    case UbaConstants::REQUIRES_OTP_CONFIRMATION:
+        // // Check if the response contains the necessary response code
+        // if (isset($charge->response) && isset($charge->response->response_code)) {
 
-                        $transaction->identifier_ref = $charge->response->transaction_number;
-                        $transaction->status = TransactionStatus::PROCESSING;
-                        $transaction->requires_otp_confirmation = true;
-                        $transaction->save();
+        //     // Check if the response code indicates a successful transaction
+        //     if (in_array($charge->response->response_code, UbaConstants::charge_success_response_codes())) {
 
-                        Log::error(sprintf("Transaction with UUID %s marked as processing", $transaction->uuid));
+        //         // Handle successful case
+        //         switch ($charge->response->response_code) {
+        //             case UbaConstants::SUCCESSFUL:
 
-                        return $callback([
-                            'status'                => true,
-                            'message'               => "Charge request successful",
-                            'gateway_message'       => $charge->response->response_message,
-                            'requires_otp_confirmation' => true,
-                            'requires_pin'          => false
-                        ]);
+        //                 $transaction->status = TransactionStatus::SUCCESS;
+        //                 $transaction->save();
 
-                        break;
-                }
-            } else {
+        //                 Log::error(sprintf("Transaction with UUID %s marked as success", $transaction->uuid));
 
-                $response_message = $charge->response->response_message;
+        //                 return $callback([
+        //                     'status'                    => true,
+        //                     'message'                   => "Charge request successful",
+        //                     'gateway_message'           => $charge->response->response_message,
+        //                     'requires_otp_confirmation' => false,
+        //                     'requires_pin'              => false
+        //                 ]);
 
-                $transaction->status = TransactionStatus::FAILED;
-                $transaction->error_message = $response_message;
-                $transaction->save();
+        //                 break;
 
-                Log::error(sprintf("Transaction with UUID %s marked as failed", $transaction->uuid), ['Gateway message' => $response_message]);
+        //             case UbaConstants::REQUIRES_OTP_CONFIRMATION:
 
-                return $callback([
-                    'status'                => false,
-                    'message'               => "Unable to complete charge",
-                    'gateway_message'       => $response_message,
-                    'requires_otp_confirmation' => false,
-                    'requires_pin'          => false
-                ]);
-            }
-        }
+        //                 $transaction->identifier_ref = $charge->response->transaction_number;
+        //                 $transaction->status = TransactionStatus::PROCESSING;
+        //                 $transaction->requires_otp_confirmation = true;
+        //                 $transaction->save();
 
-        $transaction->status = TransactionStatus::FAILED;
-        $transaction->error_message = "An unknown error occured while attempting charge";
-        $transaction->save();
+        //                 Log::error(sprintf("Transaction with UUID %s marked as processing", $transaction->uuid));
+
+        //                 return $callback([
+        //                     'status'                => true,
+        //                     'message'               => "Charge request successful",
+        //                     'gateway_message'       => $charge->response->response_message,
+        //                     'requires_otp_confirmation' => true,
+        //                     'requires_pin'          => false
+        //                 ]);
+
+        //                 break;
+        //         }
+        //     } else {
+
+        //         $response_message = $charge->response->response_message;
+
+        //         $transaction->status = TransactionStatus::FAILED;
+        //         $transaction->error_message = $response_message;
+        //         $transaction->save();
+
+        //         Log::error(sprintf("Transaction with UUID %s marked as failed", $transaction->uuid), ['Gateway message' => $response_message]);
+
+        //         return $callback([
+        //             'status'                => false,
+        //             'message'               => "Unable to complete charge",
+        //             'gateway_message'       => $response_message,
+        //             'requires_otp_confirmation' => false,
+        //             'requires_pin'          => false
+        //         ]);
+        //     }
+        // }
+
+        // $transaction->status = TransactionStatus::FAILED;
+        // $transaction->error_message = "An unknown error occured while attempting charge";
+        // $transaction->save();
 
         return $callback([
             'status'                => false,
@@ -160,7 +180,7 @@ class PaystackGateway implements DcrGatewayInterface
         if (isset($confirm->error->messages) && is_array($confirm->error->messages)) {
 
             $transaction->status = TransactionStatus::FAILED;
-            $transaction->error_message = join(',', $confirm->error->messages);
+            $transaction->gateway_message = join(',', $confirm->error->messages);
             $transaction->save();
 
             Log::error(sprintf("Transaction with UUID %s marked as failed", $transaction->uuid));
@@ -193,7 +213,7 @@ class PaystackGateway implements DcrGatewayInterface
                 $response_message = $confirm->response->response_message;
 
                 $transaction->status = TransactionStatus::FAILED;
-                $transaction->error_message = $response_message;
+                $transaction->gateway_message = $response_message;
                 $transaction->save();
 
                 Log::error(sprintf("Transaction with UUID %s marked as failed", $transaction->uuid), ['Gateway message' => $response_message]);
@@ -207,7 +227,7 @@ class PaystackGateway implements DcrGatewayInterface
         }
 
         $transaction->status = TransactionStatus::FAILED;
-        $transaction->error_message = "An unknown error occured while attempting charge";
+        $transaction->gateway_message = "An unknown error occured while attempting charge";
         $transaction->save();
 
         return $callback([
@@ -330,7 +350,7 @@ class PaystackGateway implements DcrGatewayInterface
     private function handleTransactionFailure($error_message, Transaction $transaction): void
     {
         $transaction->status = TransactionStatus::FAILED;
-        $transaction->error_message = $error_message;
+        $transaction->gateway_message = $error_message;
         $transaction->save();
     }
 
@@ -343,15 +363,11 @@ class PaystackGateway implements DcrGatewayInterface
     private function getChargePayload(Transaction $transaction): array
     {
         $request = request();
+
         return [
             "email" => $request->email,
             "amount" =>  $this->toSmallestUnit(CurrencyType::NIGERIA, $request->amount),
-            "metadata" => [
-                // "user_data" => [
-                //     'user_id' => $this->user->id,
-                //     'reference' => $this->reference,
-                // ]
-            ],
+            "reference" => $transaction->reference,
             "card" => [
                 "cvv"          => $request->cvv,
                 "number"       => $request->pan,

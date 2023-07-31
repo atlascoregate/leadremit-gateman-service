@@ -22,6 +22,6 @@ if (!function_exists('currentEnvironment')) {
 
     function currentEnvironment(): string
     {
-        return isProductionInstance() ? "Production" : "Sandbox";
+        return isProductionInstance() ? "live" : "sandbox";
     }
 }
