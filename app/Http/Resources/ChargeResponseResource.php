@@ -17,7 +17,9 @@ class ChargeResponseResource extends JsonResource
         return [
             'status'      => $this->status,
             'reference'   => $this->reference,
-            'environment' => currentEnvironment()
+            'message'     => $this->whenNotNull($this->message),
+            'environment' => currentEnvironment(),
+
         ];
     }
 }
