@@ -2,10 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\ErrorMessage;
 use App\Models\Transaction;
 use App\Enums\ExpectingType;
-use App\Enums\EnvironmentType;
 use App\Traits\DcrHelperTrait;
 use Illuminate\Http\JsonResponse;
 use App\Http\Requests\SubmitPinRequest;
@@ -36,9 +34,7 @@ class SubmitPinController extends Controller
         
         $this->ensureExpectingPin($transaction);
 
-        $providerClass = $transaction->environment === EnvironmentType::LIVE ?
-            $this->providerFactory->resolveFromProvider($transaction->provider) :
-            $this->providerFactory->resolveFromMockProvider($transaction->provider);
+        $providerClass = $this->providerFactory->resolveFromProvider($transaction->provider);
 
         return $providerClass->submitPin($transaction, $request->pin);
     }

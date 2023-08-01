@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\Transaction;
 use App\Enums\ExpectingType;
-use App\Enums\EnvironmentType;
 use App\Traits\DcrHelperTrait;
 use Illuminate\Http\JsonResponse;
 use App\Http\Requests\SubmitPhoneRequest;
@@ -21,7 +20,7 @@ class SubmitPhoneController extends Controller
     }
 
     /**
-     * Submit PIN to proceed with transaction 
+     * Submit Phone to proceed with transaction 
      * 
      * @param ChargeCardRequest $request
      * 
@@ -35,9 +34,7 @@ class SubmitPhoneController extends Controller
 
         $this->ensureExpectingOtp($transaction);
 
-        $providerClass = $transaction->environment === EnvironmentType::LIVE ?
-            $this->providerFactory->resolveFromProvider($transaction->provider) :
-            $this->providerFactory->resolveFromMockProvider($transaction->provider);
+        $providerClass = $this->providerFactory->resolveFromProvider($transaction->provider);
 
         return $providerClass->submitPhone($transaction, $request->phone);
     }

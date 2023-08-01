@@ -3,8 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\Merchant;
-use Illuminate\Support\Str;
-use Illuminate\Http\Request;
 use App\Enums\ResponseStatus;
 use App\Http\Resources\MerchantResource;
 use App\Http\Requests\CreateMerchantRequest;

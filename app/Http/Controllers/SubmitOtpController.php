@@ -4,8 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\Transaction;
 use App\Enums\ExpectingType;
-use App\Enums\EnvironmentType;
-use App\Enums\ErrorMessage;
 use App\Traits\DcrHelperTrait;
 use Illuminate\Http\JsonResponse;
 use App\Http\Requests\SubmitOtpRequest;
@@ -22,7 +20,7 @@ class SubmitOtpController extends Controller
     }
 
     /**
-     * Submit PIN to proceed with transaction 
+     * Submit OTP to proceed with transaction 
      * 
      * @param ChargeCardRequest $request
      * 
@@ -36,9 +34,7 @@ class SubmitOtpController extends Controller
 
         $this->ensureExpectingOtp($transaction);
 
-        $providerClass = $transaction->environment === EnvironmentType::LIVE ?
-            $this->providerFactory->resolveFromProvider($transaction->provider) :
-            $this->providerFactory->resolveFromMockProvider($transaction->provider);
+        $providerClass = $this->providerFactory->resolveFromProvider($transaction->provider);
 
         return $providerClass->submitOtp($transaction, $request->otp);
     }

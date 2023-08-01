@@ -2,18 +2,14 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Customer;
 use App\Traits\HashTrait;
 use App\Traits\MoneyTrait;
 use App\Enums\CurrencyType;
-use App\Enums\ErrorMessage;
 use App\Models\Transaction;
 use App\Enums\TransactionType;
 use App\Traits\DcrHelperTrait;
 use App\Enums\TransactionStatus;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 use App\Http\Requests\ChargeCardRequest;
 
 class ChargeController extends Controller
@@ -40,9 +36,7 @@ class ChargeController extends Controller
 
         $bin = $this->extractCardBin($request->pan);
 
-        [$providerClass, $cardInfo] = isProductionInstance() ?
-            $this->providerFactory->resolveFromBin($bin) :
-            $this->providerFactory->resolveFromBinMock();
+        [$providerClass, $cardInfo] = $this->providerFactory->resolveFromBin($bin);
 
         $providerName = $providerClass->getProviderName();
 

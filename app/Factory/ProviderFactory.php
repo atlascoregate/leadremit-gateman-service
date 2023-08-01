@@ -56,25 +56,4 @@ class ProviderFactory
     {
         return Channel::getDefaultProvider();
     }
-
-    /**
-     * *************
-     * MOCK SECTION
-     * *************
-     */
-
-    public function resolveFromBinMock()
-    {
-        return [new ServiceMocker(), [
-            "card_type" => "DEBIT",
-            "card_brand" => "MASTERCARD",
-            "card_issuer" => "TEST",
-            "card_country_code" => "NG"
-        ]];
-    }
-
-    public function resolveFromMockProvider()
-    {
-        return new ServiceMocker();
-    }
 }
