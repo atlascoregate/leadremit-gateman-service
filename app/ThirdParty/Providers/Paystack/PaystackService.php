@@ -11,15 +11,17 @@ class PaystackService
 {
     use HttpRequestHelperTrait;
 
-    const CHARGE     = '/charge';
+    const CHARGE       = '/charge';
+  
+    const SUBMIT_PIN   = '/charge/submit_pin';
+  
+    const SUBMIT_OTP   = '/charge/submit_otp';
 
-    const SUBMIT_PIN = '/charge/submit_pin';
+    const SUBMIT_PHONE = '/charge/submit_phone';
 
-    const SUBMIT_OTP = '/charge/submit_otp';
-
-    const QUERY      = '/api/query/:reference';
-
-    const REFUND     = '/api/refund';
+    const QUERY        = '/api/query/:reference';
+  
+    const REFUND       = '/api/refund';
 
     private $clientInstance;
 
@@ -50,6 +52,12 @@ class PaystackService
     {
 
         return $this->postRequest(self::SUBMIT_OTP, $payload);
+    }
+
+    public function submitPhone($payload)
+    {
+
+        return $this->postRequest(self::SUBMIT_PHONE, $payload);
     }
 
     public function query($reference)

@@ -7,13 +7,20 @@ use App\Models\Transaction;
 use App\Enums\ExpectingType;
 use App\Enums\EnvironmentType;
 use App\Traits\DcrHelperTrait;
-use App\Factory\ProviderFactory;
 use Illuminate\Http\JsonResponse;
 use App\Http\Requests\SubmitPinRequest;
 
 class SubmitPinController extends Controller
 {
     use DcrHelperTrait;
+
+    private $providerFactory;
+
+    public function __construct($providerFactory)
+    {
+        $this->providerFactory = $providerFactory;
+    }
+
     /**
      * Submit PIN to proceed with transaction 
      * 
@@ -26,12 +33,12 @@ class SubmitPinController extends Controller
         $transaction = Transaction::getMerchantTransaction($request->merchant_id, $request->reference);
 
         $this->ensureTransactionProcessing($transaction);
-
-        $factory = new ProviderFactory;
+        
+        $this->ensureExpectingPin($transaction);
 
         $providerClass = $transaction->environment === EnvironmentType::LIVE ?
-            $factory->resolveFromProvider($transaction->provider) :
-            $factory->resolveFromMockProvider($transaction->provider);
+            $this->providerFactory->resolveFromProvider($transaction->provider) :
+            $this->providerFactory->resolveFromMockProvider($transaction->provider);
 
         return $providerClass->submitPin($transaction, $request->pin);
     }
@@ -39,7 +46,6 @@ class SubmitPinController extends Controller
 
     public function ensureExpectingPin(Transaction $transaction)
     {
-
-        $transaction->expecting !== ExpectingType::SEND_PIN && __error(ErrorMessage::EXPECTING_OTP, 400);
+        $transaction->expecting !== ExpectingType::SEND_PIN && __error($this->expectingResponse($transaction->expecting), 400);
     }
 }

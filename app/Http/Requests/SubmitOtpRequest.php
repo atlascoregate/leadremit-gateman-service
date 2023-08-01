@@ -3,6 +3,8 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use App\Exceptions\CustomValidationException;
+use Illuminate\Contracts\Validation\Validator;
 
 class SubmitOtpRequest extends FormRequest
 {
@@ -11,7 +13,7 @@ class SubmitOtpRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return false;
+        return true;
     }
 
     /**
@@ -22,7 +24,19 @@ class SubmitOtpRequest extends FormRequest
     public function rules(): array
     {
         return [
-            //
+            "reference" => "required|string",
+            "otp"       => "required"
         ];
+    }
+
+
+    /**
+     * @param Validator $validator
+     * @return void
+     * @throws CustomValidationException
+     */
+    public function failedValidation(Validator $validator)
+    {
+        throw new CustomValidationException($validator);
     }
 }

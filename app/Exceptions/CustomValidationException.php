@@ -18,6 +18,6 @@ class CustomValidationException extends ValidationException
      */
     public function render($request): JsonResponse
     {
-        return $this->error($this->validator->errors()->first(), ErrorCode::INPUT_VALIDATION, 422);
+        return $this->error($this->validator->errors()->first(), 422);
     }
 }

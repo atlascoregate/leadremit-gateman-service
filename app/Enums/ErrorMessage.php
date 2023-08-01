@@ -10,11 +10,12 @@ class ErrorMessage
     const INVALID_API_KEY            = "The api_key used is invalid.";
     const INVALID_MERCHANT_ID        = "The merchant id used is invalid.";
     const TRANSACTION_FAILED         = "Trasaction failed";
-    const EXPECTING_OTP              = "Transaction expects OTP confirmation";
-    const EXPECTING_PIN              = "Transaction expects PIN confirmation";
+    const EXPECTING_OTP              = "Transaction expects OTP to proceed.";
+    const EXPECTING_PIN              = "Transaction expects PIN to proceed.";
+    const EXPECTING_PHONE            = "Transaction expects phone number to proceed.";
     const PROCESSING_ERROR           = "Unable to process transaction.";
-    const TRANSACTION_NOT_FOUND      = "Transaction not found";
-    const TRANSACTION_STATUS_CHANGED = "Transaction status has changed";
+    const TRANSACTION_NOT_FOUND      = "Transaction not found.";
+    const TRANSACTION_STATUS_CHANGED = "Transaction status has changed. Initiate a new transaction.";
     const MERCHANT_NOT_FOUND         = "Merchant not found";
-    const NON_UNIQUE_REFERENCE        = "Reference %s is not unique";
+    const NON_UNIQUE_REFERENCE       = "Reference %s is not unique.";
 }

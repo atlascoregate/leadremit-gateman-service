@@ -6,7 +6,8 @@ use Illuminate\Foundation\Http\FormRequest;
 use App\Exceptions\CustomValidationException;
 use Illuminate\Contracts\Validation\Validator;
 
-class AvailabilityRequest extends FormRequest
+
+class SubmitPhoneRequest extends FormRequest
 {
     /**
      * Determine if the user is authorized to make this request.
@@ -24,9 +25,11 @@ class AvailabilityRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'bin' => ['required', 'numeric']
+            "reference" => "required|string",
+            "phone"     => "required"
         ];
     }
+
 
     /**
      * @param Validator $validator

@@ -3,6 +3,8 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use App\Exceptions\CustomValidationException;
+use Illuminate\Contracts\Validation\Validator;
 
 class SubmitPinRequest extends FormRequest
 {
@@ -26,5 +28,15 @@ class SubmitPinRequest extends FormRequest
             "reference" => "required|string",
             "pin"       => "required"
         ];
+    }
+
+    /**
+     * @param Validator $validator
+     * @return void
+     * @throws CustomValidationException
+     */
+    public function failedValidation(Validator $validator)
+    {
+        throw new CustomValidationException($validator);
     }
 }

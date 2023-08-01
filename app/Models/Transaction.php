@@ -7,6 +7,7 @@ use App\Enums\ErrorMessage;
 use Illuminate\Support\Str;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Transaction extends Model
 {
@@ -22,6 +23,12 @@ class Transaction extends Model
         ])->first();
 
         return $tranx ? $tranx : __error(ErrorMessage::TRANSACTION_NOT_FOUND, 404);
+    }
+
+    public function merchant(): BelongsTo 
+    {
+        return $this->belongsTo(Merchant::class);
+
     }
 
     protected static function boot()

@@ -4,17 +4,22 @@ namespace App\Http\Controllers;
 
 use App\Models\Transaction;
 use App\Enums\ExpectingType;
-use Illuminate\Http\Request;
 use App\Enums\EnvironmentType;
 use App\Enums\ErrorMessage;
 use App\Traits\DcrHelperTrait;
-use App\Factory\ProviderFactory;
 use Illuminate\Http\JsonResponse;
 use App\Http\Requests\SubmitOtpRequest;
 
 class SubmitOtpController extends Controller
 {
     use DcrHelperTrait;
+
+    private $providerFactory;
+
+    public function __construct($providerFactory)
+    {
+        $this->providerFactory = $providerFactory;
+    }
 
     /**
      * Submit PIN to proceed with transaction 
@@ -31,18 +36,15 @@ class SubmitOtpController extends Controller
 
         $this->ensureExpectingOtp($transaction);
 
-        $factory = new ProviderFactory;
-
         $providerClass = $transaction->environment === EnvironmentType::LIVE ?
-            $factory->resolveFromProvider($transaction->provider) :
-            $factory->resolveFromMockProvider($transaction->provider);
+            $this->providerFactory->resolveFromProvider($transaction->provider) :
+            $this->providerFactory->resolveFromMockProvider($transaction->provider);
 
-        return $providerClass->submitOtp($transaction, $request->pin);
+        return $providerClass->submitOtp($transaction, $request->otp);
     }
 
     public function ensureExpectingOtp(Transaction $transaction)
     {
-
-        $transaction->expecting !== ExpectingType::SEND_OTP && __error(ErrorMessage::EXPECTING_OTP, 400);
+        $transaction->expecting !== ExpectingType::SEND_OTP && __error($this->expectingResponse($transaction->expecting), 400);
     }
 }

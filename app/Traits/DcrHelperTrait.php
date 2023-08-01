@@ -3,6 +3,7 @@
 namespace App\Traits;
 
 use App\Enums\ErrorMessage;
+use App\Enums\ExpectingType;
 use App\Models\Transaction;
 use App\ThirdParty\Neutrino;
 use App\Enums\TransactionStatus;
@@ -128,5 +129,16 @@ trait DcrHelperTrait
         Log::error(sprintf("Reference %s is not unique for merchant %s", $reference, $merchant_uuid));
 
         __error(sprintf(ErrorMessage::NON_UNIQUE_REFERENCE, $reference), 400);
+    }
+
+    protected function expectingResponse(string $expecting): string {
+
+        return match($expecting) {
+            ExpectingType::SEND_OTP   => ErrorMessage::EXPECTING_OTP,
+            ExpectingType::SEND_PHONE => ErrorMessage::EXPECTING_PHONE,
+            ExpectingType::SEND_PIN   => ErrorMessage::EXPECTING_PIN,
+            default => "Unknown expectation for transaction"
+        };
+
     }
 }
