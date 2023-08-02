@@ -25,5 +25,9 @@ return [
     'polaris' => [
         'base_url' => env('POLARIS_BASE_URL'),
         'api_key'  => env('POLARIS_API_KEY'),
+    ],
+    'paystack' => [
+        'base_url' => env('PAYSTACK_BASE_URL'),
+        'api_key'  => env('PAYSTACK_API_KEY')
     ]
 ];

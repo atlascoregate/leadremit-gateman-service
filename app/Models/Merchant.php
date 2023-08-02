@@ -3,8 +3,7 @@
 namespace App\Models;
 
 use App\Enums\ErrorCode;
-use App\Traits\HashTrait;
-use Illuminate\Support\Str;
+use App\Enums\ErrorMessage;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 
@@ -16,24 +15,13 @@ class Merchant extends Model
         'email', 'bvn', 'name'
     ];
 
-    public static function getMerchant($merchant_uuid)
+    public static function getMerchant($merchantId)
     {
         $merchant = self::where([
-            ['uuid', $merchant_uuid]
+            ['merchant_id', $merchantId]
         ])->first();
 
-        return $merchant ? $merchant : __error("Merchant not found", ErrorCode::MERCHANT_NOT_FOUND, 404);
+        return $merchant ? $merchant : __error(ErrorMessage::MERCHANT_NOT_FOUND, 404);
     }
 
-
-    protected static function boot()
-    {
-        parent::boot();
-
-        static::creating(function ($model) {
-            $model->uuid = Str::uuid();
-            $model->test_key = 'Test_' . md5(uniqid() . time());
-            $model->live_key = 'Live_' . md5(uniqid() . time());
-        });
-    }
 }

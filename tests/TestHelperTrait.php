@@ -3,9 +3,6 @@
 namespace Tests;
 
 use App\Models\Merchant;
-use Laravel\Passport\Client;
-use Laravel\Passport\Passport;
-use Illuminate\Support\Facades\Http;
 
 trait TestHelperTrait
 {
@@ -31,16 +28,15 @@ trait TestHelperTrait
     private function doSetup()
     {
 
-        Passport::actingAsClient(
-            Client::factory()->create(),
-            ['api_only']
-        );
+        $api_key = md5(time() . uniqid());
 
-        $this->merchant = $merchant =  Merchant::factory()->create();
+        $this->merchant = $merchant =  Merchant::factory()->create([
+            'api_key' => bcrypt($api_key)
+        ]);
 
         $this->headers = [
-            'x-api-key'       => $merchant->live_key,
-            'x-merchant-uuid' => $merchant->uuid
+            'x-api-key'     => $api_key,
+            'x-merchant-id' => $merchant->merchant_id
         ];
     }
 }

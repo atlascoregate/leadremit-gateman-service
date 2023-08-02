@@ -2,9 +2,11 @@
 
 namespace App\Traits;
 
-use App\Enums\ErrorCode;
+use App\Enums\ErrorMessage;
+use App\Enums\ExpectingType;
 use App\Models\Transaction;
 use App\ThirdParty\Neutrino;
+use App\Enums\TransactionStatus;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Redis;
 
@@ -58,7 +60,7 @@ trait DcrHelperTrait
         Log::debug(sprintf("Attempting to resolve card issuer bank for BIN %s", $bin));
 
         // Only use redis in production environmant so testing will always mock http requests  
-        $panData = app()->environment('production') ? Redis::get($bin) : null;
+        $panData = !app()->environment('testing') ? Redis::get($bin) : null;
 
         if ($panData) {
 
@@ -91,6 +93,18 @@ trait DcrHelperTrait
     }
 
 
+
+    protected function ensureTransactionProcessing(Transaction $transaction): void
+    {
+        if ($transaction->status !== TransactionStatus::PROCESSING) {
+
+            Log::debug(sprintf("Cannot perform operation on transaction %s because it is not in a processing state", $transaction->reference));
+
+            __error(ErrorMessage::TRANSACTION_STATUS_CHANGED, 400);
+        }
+    }
+
+
     /**
      * Checks if the supplied reference is unique
      * 
@@ -99,12 +113,13 @@ trait DcrHelperTrait
      */
     private function enforceUniqueReference()
     {
-        $merchant_uuid = request()->header('x-merchant-uuid');
+        $merchant_uuid = request()->header('x-merchant-id');
+        $merchant_id = request()->merchant_id;
         $reference = request()->reference;
 
         Transaction::where([
             ['merchant_reference', $reference],
-            ['merchant_uuid', $merchant_uuid]
+            ['merchant_id', $merchant_id]
         ])->exists() && $this->nonUniqueReferenceError($reference, $merchant_uuid);
     }
 
@@ -113,6 +128,17 @@ trait DcrHelperTrait
 
         Log::error(sprintf("Reference %s is not unique for merchant %s", $reference, $merchant_uuid));
 
-        __error(sprintf("Reference %s is not unique", $reference), ErrorCode::NON_UNIQUE_REFERENCE, 400);
+        __error(sprintf(ErrorMessage::NON_UNIQUE_REFERENCE, $reference), 400);
+    }
+
+    protected function expectingResponse(string $expecting): string {
+
+        return match($expecting) {
+            ExpectingType::SEND_OTP   => ErrorMessage::EXPECTING_OTP,
+            ExpectingType::SEND_PHONE => ErrorMessage::EXPECTING_PHONE,
+            ExpectingType::SEND_PIN   => ErrorMessage::EXPECTING_PIN,
+            default => "Unknown expectation for transaction"
+        };
+
     }
 }

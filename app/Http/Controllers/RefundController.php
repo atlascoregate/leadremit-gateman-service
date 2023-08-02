@@ -50,7 +50,7 @@ class RefundController extends Controller
 
         $factory = new ProviderFactory;
 
-        $providerClass = isProductionInstance() ? $factory->resolveFromProvider($transaction->provider) : $factory->resolveFromMockProvider();
+        $providerClass = $factory->resolveFromProvider($transaction->provider);
 
         $providerName = $providerClass->getProviderName();
 

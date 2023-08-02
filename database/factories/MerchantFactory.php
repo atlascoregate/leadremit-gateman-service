@@ -18,9 +18,9 @@ class MerchantFactory extends Factory
     public function definition(): array
     {
         return [
-            "name"     => fake()->name(),
-            "email"    => fake()->unique()->safeEmail(),
-            "bvn"      => fake()->numberBetween(11111111111, 99999999999)
+            "name"        => fake()->name(),
+            "merchant_id" => random_int(1000000000, 9999999999),
+            "api_key"     => bcrypt("CtlZUv5GecANhJwo524079ORpLxvkq9VVpqVA11xk2TcQPNeLM9NzGAwwRmq")
         ];
     }
 }

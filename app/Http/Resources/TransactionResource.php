@@ -21,20 +21,29 @@ class TransactionResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            'status' => TransactionStatus::getTextValue($this->status),
-            'amount' => $this->toBaseUnit(CurrencyType::NIGERIA, $this->amount),
-            'reference' => $this->merchant_reference,
-            'requires_otp_confirmation' => boolval($this->requires_otp_confirmation),
-            'provider' => $this->provider,
-            'card'     => [
-                'bin'   => $this->bin,
-                'last4' => $this->last4,
-                'expiry_month' => $this->expiry_month,
-                'expiry_year' => $this->expiry_year
+            'status'          => TransactionStatus::getTextValue($this->status),
+            'reference'       => $this->merchant_reference,
+            'amount'          => $this->toBaseUnit(CurrencyType::NIGERIA, $this->amount),
+            'channel'         => $this->provider,
+            'gateway_message' => $this->gateway_message,
+            'expecting'       => $this->expecting,
+            'merchant'        => [
+                "id"   => strval($this->merchant->merchant_id),
+                "name" => $this->merchant->name,
             ],
-            'metadata' => (object) json_decode($this->metadata),
+            'customer' => [
+                'email' => $this->email
+            ],
+            'card'     => [
+                'bin'          => $this->bin,
+                'last4'        => $this->last4,
+                'expiry_month' => $this->expiry_month,
+                'expiry_year'  => $this->expiry_year
+            ],
+            'refund'   => [],
+            'metadata'    => (object) json_decode($this->metadata),
             'environment' => currentEnvironment(),
-            'created' => $this->created_at,
+            'created'     => $this->created_at,
         ];
     }
 }

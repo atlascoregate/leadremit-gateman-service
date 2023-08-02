@@ -12,7 +12,7 @@ trait HttpResponseTrait
      * @param array $data
      * @return JsonResponse
      */
-    public function ok($message, $data = []): JsonResponse
+    public function ok($message = "success", $data = [], $status = 200): JsonResponse
     {
         $body = [
             'status'  => true,
@@ -23,7 +23,7 @@ trait HttpResponseTrait
             $body = array_merge($body, ['data' => $data]);
         };
 
-        return response()->json($body);
+        return response()->json($body, $status);
     }
 
     /**
@@ -32,13 +32,30 @@ trait HttpResponseTrait
      * @param int $status_code
      * @return JsonResponse
      */
-    public function error($message, $error_code, $status_code = 400): JsonResponse
+    public function nokTransaction($message, $data, $status_code = 200): JsonResponse
     {
         return response()->json(
             [
                 "status"  => false,
                 "message" => $message,
-                "code"    => $error_code
+                "data"    => $data
+            ],
+            $status_code
+        );
+    }
+
+
+    /**
+     * @param string $message
+     * @param int $status_code
+     * @return JsonResponse
+     */
+    public function error($message, $status_code = 400): JsonResponse
+    {
+        return response()->json(
+            [
+                "status"  => false,
+                "message" => $message
             ],
             $status_code
         );

@@ -2,13 +2,13 @@
 
 namespace Tests\Feature\Uba;
 
+use App\Enums\DcrProvider;
 use Tests\TestCase;
 use App\Traits\HashTrait;
 use App\Models\Transaction;
 use Illuminate\Support\Str;
 use App\Enums\TransactionType;
 use App\Enums\TransactionStatus;
-use App\Enums\TransactionProvider;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestHelperTrait;
@@ -51,7 +51,7 @@ class UbaRefundControllerTest extends TestCase
             'expiry_year' => null,
             'metadata' => json_encode([]),
             'local_metadata' => json_encode([]),
-            'provider' => TransactionProvider::UBA,
+            'provider' => DcrProvider::UBA,
             'type' => TransactionType::COLLECTION,
             'requires_otp_confirmation' => false,
             'error_message' => ''

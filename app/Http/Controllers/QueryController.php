@@ -10,10 +10,6 @@ use App\Http\Resources\TransactionResource;
 
 class QueryController extends Controller
 {
-    public function __construct()
-    {
-        $this->middleware('api.header');
-    }
 
     /**
      * Queries a transaction
@@ -24,10 +20,9 @@ class QueryController extends Controller
      */
     public function __invoke(Request $request, $reference): JsonResponse
     {
-        $merchant_uuid = $request->header('x-merchant-uuid');
         
-        $transaction = Transaction::getMerchantTransaction($merchant_uuid, $reference);
+        $transaction = Transaction::getMerchantTransaction($request->merchant_id, $reference);
 
-        return $this->ok(ResponseStatus::SUCCESS, new TransactionResource($transaction));
+        return $this->ok("Transaction query success", new TransactionResource($transaction));
     }
 }

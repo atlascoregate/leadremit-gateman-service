@@ -2,18 +2,12 @@
 
 namespace App\Factory;
 
+use App\Models\Channel;
 use App\Enums\ErrorCode;
-use App\Enums\DcrProvider;
 use App\Mock\ServiceMocker;
 use App\Traits\DcrHelperTrait;
 use App\Traits\ProvidersTrait;
 use Illuminate\Support\Facades\Log;
-use App\ThirdParty\Banks\Gtb\GtbGateway;
-use App\ThirdParty\Banks\Gtb\GtbService;
-use App\ThirdParty\Banks\Uba\UbaGateway;
-use App\ThirdParty\Banks\Uba\UbaService;
-use App\ThirdParty\Banks\Fcmb\FcmbGateway;
-use App\ThirdParty\Banks\Fcmb\FcmbService;
 
 class ProviderFactory
 {
@@ -27,26 +21,39 @@ class ProviderFactory
 
         is_null($panData) && __error("Unable to resolve card BIN", ErrorCode::CANNOT_RESOLVE_BIN, 500);
 
-        $bankName = $this->mapToSupportedIssuerFormat($panData['card_issuer']);
+        $maybeBankName = $this->mapToSupportedIssuerFormat($panData['card_issuer']);
 
-        Log::debug(sprintf("Resolved %s as %s from local database", $bin, $bankName));
+        $bankName = $this->validateProviderOrDefault($maybeBankName);
+
+        Log::debug(sprintf("Using %s to handle transaction for BIN %s", $bankName, $bin));
 
         return [$this->resolveFromProvider($bankName), $panData];
     }
 
 
-    public function resolveFromBinMock()
+    /**
+     * returns the resolved provider if it's active, use default provider otherwise.
+     * @param Mixed $value bool | string 
+     * 
+     * @return String
+     */
+    protected function validateProviderOrDefault(bool|string $value): string
     {
-        return [new ServiceMocker(), [
-            "card_type" => "DEBIT",
-            "card_brand" => "MASTERCARD",
-            "card_issuer" => "TEST",
-            "card_country_code" => "NG"
-        ]];
+
+        if (is_bool($value)) {
+            return $this->getDefaultProvider();
+        }
+
+        $isActive = Channel::isActive($value);
+
+        return $isActive ? $value : $this->getDefaultProvider();
     }
 
-    public function resolveFromMockProvider()
+    /**
+     * Returns the default provider set my the administrator
+     */
+    protected function getDefaultProvider(): string
     {
-        return new ServiceMocker();
+        return Channel::getDefaultProvider();
     }
 }
