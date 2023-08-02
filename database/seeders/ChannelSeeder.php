@@ -20,12 +20,6 @@ class ChannelSeeder extends Seeder
 
         $channelsArray = [
             [
-                "name"      => DcrProvider::GTB,
-                "currency"  => CurrencyType::NIGERIA,
-                "status"    => ChannelStatus::ACTIVE,
-                "is_default" => false
-            ],
-            [
                 "name"      => DcrProvider::PAYSTACK,
                 "currency"  => CurrencyType::NIGERIA,
                 "status"    => ChannelStatus::ACTIVE,
@@ -36,7 +30,6 @@ class ChannelSeeder extends Seeder
         foreach ($channelsArray as $channel) {
             Channel::create($channel);
         }
-
 
     }
 }

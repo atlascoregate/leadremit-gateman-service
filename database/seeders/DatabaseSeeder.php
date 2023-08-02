@@ -13,15 +13,10 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         \App\Models\Merchant::factory(1)->create([
-            'merchant_id' => '1234567899'
+            'merchant_id' => '1122334455'
         ]);
 
 
         $this->call(ChannelSeeder::class);
-
-        // \App\Models\User::factory()->create([
-        //     'name' => 'Test User',
-        //     'email' => 'test@example.com',
-        // ]);
     }
 }
