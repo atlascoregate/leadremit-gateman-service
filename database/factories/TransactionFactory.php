@@ -41,7 +41,7 @@ class TransactionFactory extends Factory
             'metadata'                  => json_encode([]),
             'local_metadata'            => json_encode([]),
             'provider'                  => DcrProvider::PAYSTACK,
-            'exiecting'                 => null,
+            'expecting'                 => null,
             'has_refund'                => false,
             'gateway_message'           => null,
             'environment'               => currentEnvironment(),

@@ -37,7 +37,6 @@ class ChargeCardRequest extends FormRequest
             'reference'     => ['required', 'string', 'min:10', 'max:60'],
             'amount'        => ['required', 'numeric', 'gt:0'],
             'pan'           => ['required', 'numeric'],
-            'email'         => ['required', 'email', 'string'],
             'narration'     => ['required', 'string'],
             'cvv'           => ['required', 'numeric'],
             'expiry_month'  => ['required'],

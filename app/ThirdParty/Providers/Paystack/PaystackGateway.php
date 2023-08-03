@@ -2,7 +2,6 @@
 
 namespace App\ThirdParty\Providers\Paystack;
 
-use App\Models\Refund;
 use App\Traits\HashTrait;
 use App\Enums\DcrProvider;
 use App\Traits\MoneyTrait;
@@ -10,14 +9,12 @@ use App\Enums\CurrencyType;
 use App\Enums\ErrorMessage;
 use App\Enums\ExpectingType;
 use App\Models\Transaction;
-use App\Enums\TransactionType;
 use App\Enums\TransactionStatus;
 use App\Traits\HttpResponseTrait;
 use Illuminate\Support\Facades\Log;
 use App\Interface\DcrGatewayInterface;
 use App\Http\Resources\ChargeResponseResource;
 use App\Http\Resources\TransactionResource;
-use App\ThirdParty\Providers\Uba\UbaConstants;
 use App\ThirdParty\Providers\Paystack\PaystackService;
 use Illuminate\Http\JsonResponse;
 
@@ -300,10 +297,11 @@ class PaystackGateway implements DcrGatewayInterface
 
     private function getChargePayload(Transaction $transaction): array
     {
-        $request = request();
+        $request        = request();
+        $gateman_config = config("gateman.payment_email");
 
         return [
-            "email"     => $request->email,
+            "email"     => $gateman_config,
             "amount"    =>  $this->toSmallestUnit(CurrencyType::NIGERIA, $request->amount),
             "reference" => $transaction->reference,
             "card" => [
