@@ -3,7 +3,6 @@
 namespace Tests\Feature\Base;
 
 use Tests\TestCase;
-use App\Enums\ErrorCode;
 use App\Traits\HashTrait;
 use App\Models\Transaction;
 use Illuminate\Support\Facades\Http;
@@ -35,7 +34,6 @@ class ChargeControllerBaseTest extends TestCase
         ]);
 
         $payload = [
-            "email"         => fake()->email(),
             "reference"     => $merchant_reference,
             "amount"        => $amount_base,
             "pan"           => "5178681000000002",
@@ -53,15 +51,13 @@ class ChargeControllerBaseTest extends TestCase
         $response->assertStatus(400)
             ->assertExactJson([
                 "status"  => false,
-                "code"    => ErrorCode::NON_UNIQUE_REFERENCE,
-                "message" => sprintf("Reference %s is not unique", $merchant_reference)
+                "message" => sprintf("Reference %s is not unique.", $merchant_reference)
             ]);
     }
 
     public function test_invalid_request_payload()
     {
         $valid_request_payload = [
-            "email"         => fake()->email,
             "reference"     => md5(uniqid() . time()),
             "amount"        => 1000,
             "pan"           => "5178681000000002",
@@ -86,9 +82,6 @@ class ChargeControllerBaseTest extends TestCase
             ],
             "pan" => [
                 ["", "The pan field is required."]
-            ],
-            "email" => [
-                ["", "The email field is required."]
             ],
             "narration" => [
                 ["", "The narration field is required."]
@@ -122,7 +115,6 @@ class ChargeControllerBaseTest extends TestCase
             ->assertExactJson([
                 'status'  => false,
                 'message' => $message,
-                'code'    => ErrorCode::INPUT_VALIDATION
             ]);
     }
 }
