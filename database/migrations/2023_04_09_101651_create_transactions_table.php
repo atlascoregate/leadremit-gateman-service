@@ -21,7 +21,6 @@ return new class extends Migration
             $table->string('identifier_ref')->nullable()->comment("Identifier used by provider to track transactions");
             $table->integer('status');
             $table->string('type');
-            $table->string('email');
             $table->bigInteger('amount')->comment('Amount is converted to smallest currency unit e.g N100 is N10000');
             $table->string('bin')->nullable();
             $table->string('last4')->nullable();

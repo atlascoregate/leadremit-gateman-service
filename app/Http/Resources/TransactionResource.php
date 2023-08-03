@@ -31,9 +31,6 @@ class TransactionResource extends JsonResource
                 "id"   => strval($this->merchant->merchant_id),
                 "name" => $this->merchant->name,
             ],
-            'customer' => [
-                'email' => $this->email
-            ],
             'card'     => [
                 'bin'          => $this->bin,
                 'last4'        => $this->last4,

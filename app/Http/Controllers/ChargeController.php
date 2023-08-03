@@ -71,7 +71,6 @@ class ChargeController extends Controller
             'provider'           => $providerName,
             'type'               => TransactionType::COLLECTION,
             'status'             => TransactionStatus::INITIATED,
-            'email'              => $request->email,
             'narration'          => $request->narration,
             'card_issuer'        => $cardInfo['card_issuer'],
             'card_brand'         => $cardInfo['card_brand'],
