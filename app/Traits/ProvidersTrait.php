@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Log;
 use App\ThirdParty\Providers\Gtb\GtbGateway;
 use App\ThirdParty\Providers\Uba\UbaGateway;
 use App\ThirdParty\Providers\Fcmb\FcmbGateway;
+use App\ThirdParty\Providers\Interswitch\InterswitchGateway;
 use App\ThirdParty\Providers\Polaris\PolarisGateway;
 use App\ThirdParty\Providers\Paystack\PaystackGateway;
 
@@ -23,11 +24,12 @@ trait ProvidersTrait
     public function resolveFromProvider($bankName)
     {
         return match ($bankName) {
-            DcrProvider::UBA      => new UbaGateway(),
-            DcrProvider::GTB      => new GtbGateway(),
-            DcrProvider::FCMB     => new FcmbGateway(),
-            DcrProvider::POLARIS  => new PolarisGateway(),
-            DcrProvider::PAYSTACK => new PaystackGateway(),
+            DcrProvider::UBA         => new UbaGateway(),
+            DcrProvider::GTB         => new GtbGateway(),
+            DcrProvider::FCMB        => new FcmbGateway(),
+            DcrProvider::POLARIS     => new PolarisGateway(),
+            DcrProvider::PAYSTACK    => new PaystackGateway(),
+            DcrProvider::INTERSWITCH => new InterswitchGateway(),
 
                 # Map more providers here ...
 

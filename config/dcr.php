@@ -29,5 +29,10 @@ return [
     'paystack' => [
         'base_url' => env('PAYSTACK_BASE_URL'),
         'api_key'  => env('PAYSTACK_API_KEY')
-    ]
+    ],
+    'interswitch' => [
+        'base_url'      => env('INTERSWITCH_BASE_URL'),
+        'client_id'     => env('INTERSWITCH_CLIENT_ID'),
+        'client_secret' => env('INTERSWITCH_CLIENT_SECRET')
+    ],
 ];
