@@ -2,12 +2,13 @@
 
 namespace Tests\Feature\Paystack;
 
+use App\Enums\DcrProvider;
 use Tests\TestCase;
 use App\Traits\HashTrait;
 use Tests\TestHelperTrait;
 use App\Models\Transaction;
-use Illuminate\Support\Str;
 use App\Enums\TransactionStatus;
+use App\Enums\TransactionType;
 use Database\Seeders\ChannelSeeder;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -16,9 +17,13 @@ class PaystackChargeControllerTest extends TestCase
 {
     use RefreshDatabase, HashTrait, TestHelperTrait;
 
-    protected $paystack_pan =  "5311651000000002";
+    protected $pan =  "5311651000000002";
 
-    protected $resolved_bin = [
+    protected $bin = "531165";
+
+    protected $last4 = "0002";
+
+    protected $resolved_card = [
         "country" => "NIGERIA",
         "country-code" => "NG",
         "card-brand" => "MASTERCARD",
@@ -38,7 +43,7 @@ class PaystackChargeControllerTest extends TestCase
         $this->merchantSetup();
     }
 
-    public function test_charge_endpoint_ok()
+    public function test_paystack_charge_without_verification_works()
     {
 
         $merchant_reference  = $this->genUniqRef();
@@ -46,75 +51,24 @@ class PaystackChargeControllerTest extends TestCase
         $amount_unit         = 100000;
 
         Http::fake([
-            'neutrinoapi.net/bin-lookup' => Http::response($this->resolved_bin, 200, []),
+            'neutrinoapi.net/bin-lookup' => Http::response($this->resolved_card, 200, []),
             'api.paystack.co/charge' => Http::response([
                 "status" => true,
                 "message" => "Charge attempted",
                 "data" => [
-                    "id" => 2990775525,
-                    "domain" => "test",
                     "status" => "success",
                     "reference" => $merchant_reference,
-                    "receipt_number" => null,
-                    "amount" => 50000,
+                    "amount" => $amount_unit,
                     "message" => null,
                     "gateway_response" => "Successful",
-                    "paid_at" => "2023-07-31T12:23:34.000Z",
-                    "created_at" => "2023-07-31T12:23:33.000Z",
-                    "channel" => "card",
-                    "currency" => "NGN",
-                    "ip_address" => "172.31.68.211",
-                    "metadata" => "",
-                    "log" => null,
-                    "fees" => 600,
-                    "fees_split" => null,
-                    "authorization" => [
-                        "authorization_code" => "AUTH_vfc2a6h08y",
-                        "bin" => "408408",
-                        "last4" => "4081",
-                        "exp_month" => "07",
-                        "exp_year" => "2024",
-                        "channel" => "card",
-                        "card_type" => "visa ",
-                        "bank" => "TEST BANK",
-                        "country_code" => "NG",
-                        "brand" => "visa",
-                        "reusable" => true,
-                        "signature" => "SIG_mBpaJYbmKFFsEDkkorPq",
-                        "account_name" => null
-                    ],
-                    "customer" => [
-                        "id" => 114579502,
-                        "first_name" => null,
-                        "last_name" => null,
-                        "email" => "majirieyowel@gmail.com",
-                        "customer_code" => "CUS_uhujjg8ylpj7q0x",
-                        "phone" => null,
-                        "metadata" => null,
-                        "risk_action" => "default",
-                        "international_format_phone" => null
-                    ],
-                    "plan" => null,
-                    "split" => [],
-                    "order_id" => null,
-                    "paidAt" => "2023-07-31T12:23:34.000Z",
-                    "createdAt" => "2023-07-31T12:23:33.000Z",
-                    "requested_amount" => 50000,
-                    "pos_transaction_data" => null,
-                    "source" => null,
-                    "fees_breakdown" => null,
-                    "transaction_date" => "2023-07-31T12:23:33.000Z",
-                    "plan_object" => [],
-                    "subaccount" => []
                 ]
             ], 200, [])
         ]);
 
         $payload = [
-            "email"         => fake()->safeEmail(),
             "reference"     => $merchant_reference,
             "amount"        => $amount_base,
-            "pan"           => $this->paystack_pan,
+            "pan"           => $this->pan,
             "narration"     => fake()->sentence(),
             "cvv"           => "000",
             "expiry_month"  => "05",
@@ -128,11 +82,29 @@ class PaystackChargeControllerTest extends TestCase
 
         $response->assertStatus(200)
             ->assertJson([
-                "status"  => true,
-                "message" => "Charge Attempted",
-                "data"    => [
-                    "status"      => "success",
-                    "reference"   => $merchant_reference,
+                "status" => true,
+                "message" => "Charge attempted",
+                "data" => [
+                    "status" => "success",
+                    "reference" => $merchant_reference,
+                    "amount" => $amount_base,
+                    "channel" => "PAYSTACK",
+                    "gateway_message" => "Successful",
+                    "expecting" => null,
+                    "merchant" => [
+                        "id" => $this->merchant->merchant_id,
+                        "name" => $this->merchant->name
+                    ],
+                    "card" => [
+                        "bin" => $this->bin,
+                        "last4" => $this->last4,
+                        "expiry_month" => "05",
+                        "expiry_year" => "30"
+                    ],
+                    "refund" => [],
+                    "metadata" => [
+                        "hello" => "world"
+                    ],
                     "environment" => "live"
                 ]
             ]);
@@ -141,13 +113,18 @@ class PaystackChargeControllerTest extends TestCase
 
         $this->assertEquals(TransactionStatus::SUCCESS, $transaction->status);
         $this->assertEquals($amount_unit, $transaction->amount);
-        $this->assertEquals("531165", $transaction->bin);
-        $this->assertEquals("0002", $transaction->last4);
-
-        // $this->assertNotNull($transaction->identifier_ref);
+        $this->assertEquals(null, $transaction->expecting);
+        $this->assertEquals(TransactionType::COLLECTION, $transaction->type);
+        $this->assertEquals(DcrProvider::PAYSTACK, $transaction->provider);
+        $this->assertEquals("Successful", $transaction->gateway_message);
+        $this->assertEquals($this->bin, $transaction->bin);
+        $this->assertEquals($this->last4, $transaction->last4);
+        $this->assertEquals($this->resolved_card['issuer'], $transaction->card_issuer);
+        $this->assertEquals($this->resolved_card['card-brand'], $transaction->card_brand);
+        $this->assertEquals($this->resolved_card['card-type'], $transaction->card_type);
     }
 
-    public function test_charge_endpoint_requires_pin()
+    public function test_paystack_charge_without_verification_fails_if_paystack_returns_false()
     {
 
         $merchant_reference  = $this->genUniqRef();
@@ -155,22 +132,22 @@ class PaystackChargeControllerTest extends TestCase
         $amount_unit         = 100000;
 
         Http::fake([
-            'neutrinoapi.net/bin-lookup' => Http::response($this->resolved_bin, 200, []),
+            'neutrinoapi.net/bin-lookup' => Http::response($this->resolved_card, 200, []),
             'api.paystack.co/charge' => Http::response([
-                "status" => true,
+                "status" => false,
                 "message" => "Charge attempted",
                 "data" => [
+                    "status" => "failed",
                     "reference" => $merchant_reference,
-                    "status" => "send_pin"
+                    "message" => "Expired card",
                 ]
             ], 200, [])
         ]);
 
         $payload = [
-            "email"         => fake()->safeEmail(),
             "reference"     => $merchant_reference,
             "amount"        => $amount_base,
-            "pan"           => $this->paystack_pan,
+            "pan"           => $this->pan,
             "narration"     => fake()->sentence(),
             "cvv"           => "000",
             "expiry_month"  => "05",
@@ -182,30 +159,25 @@ class PaystackChargeControllerTest extends TestCase
 
         $response = $this->postJson('/api/charge', $payload, $this->headers);
 
-        dd($response->content());
-
         $response->assertStatus(200)
             ->assertJson([
-                "status" => true,
-                "message" => "Charge Attempted",
+                "status" => false,
+                "message" => "Charge attempted",
                 "data" => [
-                    "status" => "success",
-                    "reference" => $merchant_reference
+                    "status" => "failed",
+                    "reference" => $merchant_reference,
+                    "message" => "Expired card"
                 ]
             ]);
 
-        $transaction = Transaction::getMerchantTransaction($this->merchant->uuid, $merchant_reference);
+        $transaction = Transaction::getMerchantTransaction($this->merchant->id, $merchant_reference);
 
-        $this->assertEquals(TransactionStatus::SUCCESS, $transaction->status);
-        $this->assertEquals($amount_unit, $transaction->amount);
-        $this->assertEquals("531165", $transaction->bin);
-        $this->assertEquals("0002", $transaction->last4);
-
-        $this->assertNotNull($transaction->identifier_ref);
-        $this->assertNull($transaction->error_message);
+        $this->assertEquals(TransactionStatus::FAILED, $transaction->status);
+        $this->assertEquals("Expired card", $transaction->gateway_message);
+        $this->assertEquals(null, $transaction->expecting);
     }
 
-    public function test_uba_bad_request_response()
+    public function test_paystack_charge_will_prompt_for_pin_if_required()
     {
 
         $merchant_reference  = $this->genUniqRef();
@@ -213,11 +185,13 @@ class PaystackChargeControllerTest extends TestCase
         $amount_unit         = 100000;
 
         Http::fake([
-            'neutrinoapi.net/bin-lookup' => Http::response($this->resolved_bin, 200, []),
-            'onuscards.ubagroup.com/api/charge' => Http::response([
-                "error" => [
-                    "cause"    => "CONFLICT",
-                    "messages" => ["Reference: \"custom_reference\" conflicts with an existing transaction"]
+            'neutrinoapi.net/bin-lookup' => Http::response($this->resolved_card, 200, []),
+            'api.paystack.co/charge' => Http::response([
+                "status" => true,
+                "message" => "Charge attempted",
+                "data" => [
+                    "status" => "send_pin",
+                    "reference" => $merchant_reference,
                 ]
             ], 200, [])
         ]);
@@ -225,12 +199,14 @@ class PaystackChargeControllerTest extends TestCase
         $payload = [
             "reference"     => $merchant_reference,
             "amount"        => $amount_base,
-            "pan"           => $this->paystack_pan,
+            "pan"           => $this->pan,
             "narration"     => fake()->sentence(),
             "cvv"           => "000",
             "expiry_month"  => "05",
             "expiry_year"   => "30",
-            "metadata"      => []
+            "metadata"      => [
+                "hello"     => "world"
+            ],
         ];
 
         $response = $this->postJson('/api/charge', $payload, $this->headers);
@@ -238,81 +214,105 @@ class PaystackChargeControllerTest extends TestCase
         $response->assertStatus(200)
             ->assertJson([
                 "status" => true,
-                "message" => "Charge Attempted",
+                "message" => "Charge attempted",
                 "data" => [
-                    "status" => "failed",
+                    "status" => "send_pin",
                     "reference" => $merchant_reference,
-                    "message" => "An error occured while attempting charge",
-                    "gateway_message" => "Reference: \"custom_reference\" conflicts with an existing transaction",
-                    "requires_otp_confirmation" => false
+                    "message" => "Successful"
                 ]
             ]);
 
-        $resp_content = json_decode($response->content());
+        $transaction = Transaction::getMerchantTransaction($this->merchant->id, $merchant_reference);
 
-        $transaction = Transaction::whereMerchantReference($resp_content->data->reference)->first();
-
-        $this->assertEquals(TransactionStatus::FAILED, $transaction->status);
-        $this->assertEquals($amount_unit, $transaction->amount);
-        $this->assertEquals("Reference: \"custom_reference\" conflicts with an existing transaction", $transaction->error_message);
-
-        $this->assertNull($transaction->identifier_ref);
+        $this->assertEquals(TransactionStatus::PROCESSING, $transaction->status);
+        $this->assertEquals("Charge attempted", $transaction->gateway_message);
+        $this->assertEquals("send_pin", $transaction->expecting);
     }
 
-    public function test_uba_returns_non_success_response()
+    public function test_merchant_can_continue_from_pin()
     {
 
         $merchant_reference  = $this->genUniqRef();
+        $reference           = $this->genUniqRef();
         $amount_base         = 1000;
+        $amount_unit         = 100000;
 
-        $gateway_failure_message = "Error occured while processing your request";
+        $tranx = Transaction::factory()->create([
+            'merchant_id'        => $this->merchant->merchant_id,
+            'status'             => TransactionStatus::PROCESSING,
+            'merchant_reference' => $merchant_reference,
+            'reference'          => $reference,
+            'amount'             => $amount_unit,
+            'expecting'          => "send_pin"
+        ]);
+
 
         Http::fake([
-            'neutrinoapi.net/bin-lookup' => Http::response($this->resolved_bin, 200, []),
-            'onuscards.ubagroup.com/api/charge' => Http::response([
-                "response"                       => [
-                    "response_code"              => "XX",
-                    "response_message"           => $gateway_failure_message,
-                    "reference"                  => "458a0a71c9b9c2b9ead914694c7db7e0",
-                    "retrieval_reference_number" => "UNAVAILABLE.",
-                    "transaction_number"         => 48465,
-                    "amount"                     => 60000,
-                    "metadata"                   => [],
-                    "card_token"                 => null
+            'neutrinoapi.net/bin-lookup' => Http::response($this->resolved_card, 200, []),
+            'api.paystack.co/charge' => Http::response([
+                "status" => true,
+                "message" => "Charge attempted",
+                "data" => [
+                    "status" => "success",
+                    "reference" => $reference,
+                    "amount" => $amount_unit,
+                    "message" => null,
+                    "gateway_response" => "Successful",
                 ]
-
             ], 200, [])
         ]);
 
         $payload = [
-            "reference"     => $merchant_reference,
-            "amount"        => $amount_base,
-            "pan"           => $this->paystack_pan,
-            "narration"     => fake()->sentence(),
-            "cvv"           => "000",
-            "expiry_month"  => "05",
-            "expiry_year"   => "30",
-            "metadata"      => []
+            "reference"  => $merchant_reference,
+            "pin"        => "1234",
+
         ];
 
-        $response = $this->postJson('/api/charge', $payload, $this->headers);
+        $response = $this->postJson('/api/submit-pin', $payload, $this->headers);
+
+        dd($response->content());
 
         $response->assertStatus(200)
             ->assertJson([
                 "status" => true,
-                "message" => "Charge Attempted",
+                "message" => "Charge attempted",
                 "data" => [
-                    "status" => "failed",
+                    "status" => "success",
                     "reference" => $merchant_reference,
-                    "message" => "Unable to complete charge",
-                    "gateway_message" => $gateway_failure_message,
-                    "requires_otp_confirmation" => false
+                    "amount" => $amount_base,
+                    "channel" => "PAYSTACK",
+                    "gateway_message" => "Successful",
+                    "expecting" => null,
+                    "merchant" => [
+                        "id" => $this->merchant->merchant_id,
+                        "name" => $this->merchant->name
+                    ],
+                    "card" => [
+                        "bin" => $this->bin,
+                        "last4" => $this->last4,
+                        "expiry_month" => "05",
+                        "expiry_year" => "30"
+                    ],
+                    "refund" => [],
+                    "metadata" => [
+                        "hello" => "world"
+                    ],
+                    "environment" => "live"
                 ]
             ]);
 
-        $transaction = Transaction::where('merchant_reference', $merchant_reference)->first();
+        $transaction = Transaction::getMerchantTransaction($this->merchant->id, $merchant_reference);
 
-        $this->assertEquals($gateway_failure_message, $transaction->error_message);
-        $this->assertEquals(TransactionStatus::FAILED, $transaction->status);
+        $this->assertEquals(TransactionStatus::SUCCESS, $transaction->status);
+        $this->assertEquals($amount_unit, $transaction->amount);
+        $this->assertEquals(null, $transaction->expecting);
+        $this->assertEquals(TransactionType::COLLECTION, $transaction->type);
+        $this->assertEquals(DcrProvider::PAYSTACK, $transaction->provider);
+        $this->assertEquals("Successful", $transaction->gateway_message);
+        $this->assertEquals($this->bin, $transaction->bin);
+        $this->assertEquals($this->last4, $transaction->last4);
+        $this->assertEquals($this->resolved_card['issuer'], $transaction->card_issuer);
+        $this->assertEquals($this->resolved_card['card-brand'], $transaction->card_brand);
+        $this->assertEquals($this->resolved_card['card-type'], $transaction->card_type);
     }
 }
