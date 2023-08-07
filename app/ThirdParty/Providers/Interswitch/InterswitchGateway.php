@@ -37,15 +37,22 @@ class InterswitchGateway implements DcrGatewayInterface
         return DcrProvider::INTERSWITCH;
     }
 
-    public function charge(Transaction $transaction): JsonResponse
+    public function initiate(Transaction $transaction): JsonResponse
     {
-        Log::debug(sprintf("Attempting charge for transaction UUID %s with %s", $transaction->uuid, $this->getProviderName()));
+        $transaction->status    = TransactionStatus::PROCESSING;
+        $transaction->expecting = ExpectingType::SEND_PIN;
+        $transaction->save();
 
-        $charge = $this->service->charge($this->getChargePayload($transaction));
+        return $this->ok("Charge attempted", new ChargeResponseResource((object)[
+            'reference' => $transaction->merchant_reference,
+            'status'    => ExpectingType::SEND_PIN,
+            'message'   => "Successful"
+        ]));
+    }
 
-        $charge = json_decode($charge->body());
-
-       dd($charge);
+    public function submitPin(Transaction $transaction, string $pin): JsonResponse
+    {
+        return $this->ok();
     }
 
     public function submitOtp(Transaction $transaction, string $otp): JsonResponse
@@ -79,20 +86,37 @@ class InterswitchGateway implements DcrGatewayInterface
 
     private function getChargePayload(Transaction $transaction): array
     {
-        $request        = request();
-        $gateman_config = config("gateman.payment_email");
+        $request      = request();
+        $sarepayEmail = config("gateman.payment_email");
 
         return [
-            "email"     => $gateman_config,
-            "amount"    =>  $this->toSmallestUnit(CurrencyType::NIGERIA, $request->amount),
-            "reference" => $transaction->reference,
-            "card" => [
-                "cvv"          => $request->cvv,
-                "number"       => $request->pan,
-                "expiry_month" => $request->expiry_month,
-                "expiry_year"  => $request->expiry_year
-            ],
-
+            "customerId"     => $sarepayEmail,
+            "amount"         => $this->toSmallestUnit(CurrencyType::NIGERIA, $request->amount),
+            "transactionRef" => $transaction->reference,
+            "currency"       => CurrencyType::NIGERIA,
+            "authData"       => $this->generateAuthData($transaction)
         ];
+    }
+
+    private function generateAuthData(Transaction $transaction): string
+    {
+
+        $expiryDate = $this->craftExpiryDate();
+
+        // return InterswitchEncryption::encrypt($transaction->pan, $expiryDate, $transaction->cvv,  )
+
+        // $authDataParams = [
+        //     "cvv"          => $request->cvv,
+        //     "number"       => $request->pan,
+        //     "expiry_month" => $request->expiry_month,
+        //     "expiry_year"  => $request->expiry_year
+        // ];
+
+        return "";
+    }
+
+    private function craftExpiryDate(): string
+    {
+        return "";
     }
 }

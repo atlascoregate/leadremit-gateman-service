@@ -38,9 +38,8 @@ class PaystackGateway implements DcrGatewayInterface
         return DcrProvider::PAYSTACK;
     }
 
-    public function charge(Transaction $transaction): JsonResponse
+    public function initiate(Transaction $transaction): JsonResponse
     {
-        Log::debug(sprintf("Attempting charge for transaction UUID %s with %s", $transaction->uuid, $this->getProviderName()));
 
         $charge = $this->service->charge($this->getChargePayload($transaction));
 
@@ -96,7 +95,6 @@ class PaystackGateway implements DcrGatewayInterface
 
     public function submitPin(Transaction $transaction, string $pin): JsonResponse
     {
-        Log::debug(sprintf("Attempting to submit PIN to continue transaction with UUID %s.", $transaction->uuid));
 
         $payload = [
             "reference" => $transaction->reference,

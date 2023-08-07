@@ -10,9 +10,10 @@ use App\Enums\TransactionType;
 use App\Traits\DcrHelperTrait;
 use App\Enums\TransactionStatus;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Log;
 use App\Http\Requests\ChargeCardRequest;
 
-class ChargeController extends Controller
+class InitiateController extends Controller
 {
     use MoneyTrait, HashTrait, DcrHelperTrait;
 
@@ -42,7 +43,9 @@ class ChargeController extends Controller
 
         $transaction = $this->saveTransaction($cardInfo, $providerName);
 
-        return $providerClass->charge($transaction);
+        Log::debug(sprintf("Initiating transaction for UUID %s with %s", $transaction->uuid, $providerName));
+
+        return $providerClass->initiate($transaction);
     }
 
 

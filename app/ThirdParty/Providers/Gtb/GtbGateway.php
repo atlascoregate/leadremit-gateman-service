@@ -32,7 +32,7 @@ class GtbGateway implements DcrGatewayInterface
         return DcrProvider::GTB;
     }
 
-    public function charge(Transaction $transaction, callable $callback): array
+    public function initiate(Transaction $transaction, callable $callback): array
     {
         Log::debug(sprintf("Attempting charge for transaction UUID %s with %s", $transaction->uuid, $this->getProviderName()));
 

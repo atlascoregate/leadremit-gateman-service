@@ -3,12 +3,12 @@
 namespace App\Http\Middleware;
 
 use Closure;
-use App\Enums\ErrorCode;
-use App\Enums\ErrorMessage;
 use App\Models\Merchant;
+use App\Enums\ErrorMessage;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Cache;
 use Symfony\Component\HttpFoundation\Response;
 
 class ApiHeaderMiddleware
@@ -42,6 +42,8 @@ class ApiHeaderMiddleware
 
         $this->checkApiKeysMatch($this->apiKey, $merchant->api_key);
 
+        Log::debug("******************************>");
+
         return $next($request);
     }
 
@@ -49,11 +51,11 @@ class ApiHeaderMiddleware
     {
         $merchantId = $request->header('x-merchant-id');
 
-        !is_numeric($merchantId) && __error(ErrorMessage::INVALID_MERCHANT_ID, ErrorCode::INVALID_CREDENTIALS, 400);
+        !is_numeric($merchantId) && __error(ErrorMessage::INVALID_MERCHANT_ID, 400);
 
-        $this->apiKey = $request->header('x-api-key') ?? __error(ErrorMessage::MISSING_API_KEY, ErrorCode::MISSING_HEADER, 400);
+        $this->apiKey = $request->header('x-api-key') ?? __error(ErrorMessage::MISSING_API_KEY, 400);
 
-        $this->merchantId = $merchantId ?? __error(ErrorMessage::MISSING_MERCHANT_ID, ErrorCode::MISSING_HEADER, 400);
+        $this->merchantId = $merchantId ?? __error(ErrorMessage::MISSING_MERCHANT_ID, 400);
     }
 
     private function checkApiKeysMatch($apiKey, $merchantApiKey): bool
@@ -69,15 +71,13 @@ class ApiHeaderMiddleware
 
         // TODO: Track invalid key attempts
 
-        __error(ErrorMessage::INVALID_API_KEY, ErrorCode::INVALID_CREDENTIALS, 400);
+        __error(ErrorMessage::INVALID_API_KEY, 400);
     }
 
     private function getMerchant(): Merchant
     {
-        return Merchant::getMerchant($this->merchantId);
-
-        // return Cache::remember("merchant_" . $this->merchantId, now()->addMinutes($this->merchant_cache_ttl), function () {
-        //     return Merchant::getMerchant($this->merchantId);
-        // });
+        return Cache::remember("merchant_" . $this->merchantId, now()->addMinutes($this->merchant_cache_ttl), function () {
+            return Merchant::getMerchant($this->merchantId);
+        });
     }
 }

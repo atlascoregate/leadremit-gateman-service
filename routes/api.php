@@ -2,7 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\QueryController;
-use App\Http\Controllers\ChargeController;
+use App\Http\Controllers\InitiateController;
 use App\Http\Controllers\RefundController;
 use App\Http\Controllers\MerchantController;
 use App\Http\Controllers\SubmitOtpController;
@@ -12,7 +12,7 @@ use App\Http\Controllers\SubmitPhoneController;
 
 Route::middleware(['api.header'])->group(function () {
 
-    Route::post('charge', ChargeController::class);
+    Route::post('charge', InitiateController::class);
 
     Route::post('submit-pin', SubmitPinController::class);
     Route::post('submit-otp', SubmitOtpController::class);

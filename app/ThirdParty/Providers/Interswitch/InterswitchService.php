@@ -3,9 +3,10 @@
 namespace App\ThirdParty\Providers\Interswitch;
 
 use App\Utilities\Utility;
+use App\Enums\ErrorMessage;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Http;
 use App\Traits\HttpRequestHelperTrait;
-
 
 class InterswitchService
 {
@@ -13,7 +14,7 @@ class InterswitchService
 
     const OAUTH_TOKEN = "/passport/oauth/token";
 
-    const CHARGE       = '/charge';
+    const CHARGE       = '/api/v3/purchases';
 
     const SUBMIT_PIN   = '/charge/submit_pin';
 
@@ -27,7 +28,7 @@ class InterswitchService
 
     private $clientInstance;
 
-    public function __construct()
+    private function setAccessToken()
     {
         $config = config('dcr.interswitch');
 
@@ -37,7 +38,7 @@ class InterswitchService
 
         $authorization = base64_encode(sprintf("%s:%s", $client_id, $client_secret));
 
-        $response = Http::withHeaders([
+        $authTokenResp = Http::withHeaders([
             'Authorization' => sprintf("Basic %s", $authorization),
             'Content-Type' => 'application/x-www-form-urlencoded',
         ])
@@ -46,24 +47,29 @@ class InterswitchService
                 'grant_type' => 'client_credentials',
             ]);
 
-        dd($response->body());
+        if ($authTokenResp->status() !== 200) {
 
+            Log::error(sprintf("Unable to get access_token for interswitch transaction. HTTP Response: %s", $authTokenResp->body()));
 
-        // $config = config('dcr.interswitch');
+            __error(ErrorMessage::PROCESSING_ERROR, 500);
+        }
 
-        // $this->clientInstance = Http::withHeaders([
-        //     "Content-Type" => "application/json",
-        //     "cache-control" => "no-cache"
-        // ])->withToken(Utility::throwFalsey($config['api_key']))
-        //     ->baseUrl(Utility::throwFalsey($config['base_url']));
-    }
+        $authTokenResp = json_decode($authTokenResp->body());
 
-    private function getToken()
-    {
+        $accessToken = $authTokenResp->access_token;
+
+        $this->clientInstance = Http::withHeaders([
+            "Content-Type"  => "application/json",
+            "accept"        => "application/json",
+            "cache-control" => "no-cache"
+        ])->withToken($accessToken)
+            ->baseUrl(Utility::throwFalsey($config['base_url']));
     }
 
     public function charge($payload)
     {
+        $this->setAccessToken();
+
         return $this->postRequest(self::CHARGE, $payload);
     }
 

@@ -2,14 +2,16 @@
 
 namespace Tests\Feature\Paystack;
 
-use App\Enums\DcrProvider;
 use Tests\TestCase;
+use App\Models\Channel;
 use App\Traits\HashTrait;
+use App\Enums\DcrProvider;
 use Tests\TestHelperTrait;
+use App\Enums\CurrencyType;
 use App\Models\Transaction;
-use App\Enums\TransactionStatus;
+use App\Enums\ChannelStatus;
 use App\Enums\TransactionType;
-use Database\Seeders\ChannelSeeder;
+use App\Enums\TransactionStatus;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
@@ -38,12 +40,17 @@ class PaystackChargeControllerTest extends TestCase
 
         Http::preventStrayRequests();
 
-        $this->seed(ChannelSeeder::class);
+        Channel::firstOrCreate([
+            "name"       => DcrProvider::PAYSTACK,
+            "currency"   => CurrencyType::NIGERIA,
+            "status"     => ChannelStatus::ACTIVE,
+            "is_default" => true
+        ]);
 
         $this->merchantSetup();
     }
 
-    public function test_paystack_charge_without_verification_works()
+    public function test_paystack_charge_initiation_works()
     {
 
         $merchant_reference  = $this->genUniqRef();
@@ -270,7 +277,7 @@ class PaystackChargeControllerTest extends TestCase
 
         $response = $this->postJson('/api/submit-pin', $payload, $this->headers);
 
-        dd($response->content());
+        // dd($response->content());
 
         $response->assertStatus(200)
             ->assertJson([

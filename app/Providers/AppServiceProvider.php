@@ -4,7 +4,7 @@ namespace App\Providers;
 
 use App\Factory\ProviderFactory;
 use Illuminate\Support\ServiceProvider;
-use App\Http\Controllers\ChargeController;
+use App\Http\Controllers\InitiateController;
 use App\Http\Controllers\SubmitOtpController;
 use App\Http\Controllers\SubmitPinController;
 use App\Http\Controllers\SubmitPhoneController;
@@ -16,8 +16,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        $this->app->singleton(ChargeController::class, function ($app) {
-            return new ChargeController(new ProviderFactory);
+        $this->app->singleton(InitiateController::class, function ($app) {
+            return new InitiateController(new ProviderFactory);
         });
 
         $this->app->singleton(SubmitOtpController::class, function ($app) {
