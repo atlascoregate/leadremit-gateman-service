@@ -56,7 +56,7 @@ class PaystackGateway implements DcrGatewayInterface
             $transaction->gateway_message = $message;
             $transaction->save();
 
-            return $this->nokTransaction("Charge Attempted", new ChargeResponseResource((object)[
+            return $this->nokTransaction("Charge attempted", new ChargeResponseResource((object)[
                 'reference' => $transaction->merchant_reference,
                 'status'    => "failed",
                 'message'   => $message
@@ -73,7 +73,7 @@ class PaystackGateway implements DcrGatewayInterface
             $transaction->expecting       = ExpectingType::SEND_PIN;
             $transaction->save();
 
-            return $this->ok("Charge Attempted", new ChargeResponseResource((object)[
+            return $this->ok("Charge attempted", new ChargeResponseResource((object)[
                 'reference' => $transaction->merchant_reference,
                 'status'    => ExpectingType::SEND_PIN,
                 'message'   => "Successful"
@@ -88,7 +88,7 @@ class PaystackGateway implements DcrGatewayInterface
             $transaction->gateway_message = $charge->data->gateway_response;
             $transaction->save();
 
-            return $this->ok("Charge Attempted", new TransactionResource($transaction));
+            return $this->ok("Charge attempted", new TransactionResource($transaction));
         }
 
         return $this->unhandledStatusError($transaction, $charge->data->status);
@@ -118,7 +118,7 @@ class PaystackGateway implements DcrGatewayInterface
             $transaction->expecting       = null;
             $transaction->save();
 
-            return $this->nokTransaction("Charge Attempted", new ChargeResponseResource((object)[
+            return $this->nokTransaction("Charge attempted", new ChargeResponseResource((object)[
                 'reference' => $transaction->merchant_reference,
                 'status'    => "failed",
                 'message'   => $errorMessage
@@ -134,7 +134,7 @@ class PaystackGateway implements DcrGatewayInterface
             $transaction->expecting  = ExpectingType::SEND_OTP;
             $transaction->save();
 
-            return $this->ok("Charge Attempted", new ChargeResponseResource((object)[
+            return $this->ok("Charge attempted", new ChargeResponseResource((object)[
                 'reference' => $transaction->merchant_reference,
                 'status'    => ExpectingType::SEND_OTP,
                 'message'   => "An Otp will be sent to you."
@@ -148,7 +148,7 @@ class PaystackGateway implements DcrGatewayInterface
             $transaction->expecting  = ExpectingType::SEND_PHONE;
             $transaction->save();
 
-            return $this->ok("Charge Attempted", new ChargeResponseResource((object)[
+            return $this->ok("Charge attempted", new ChargeResponseResource((object)[
                 'reference' => $transaction->merchant_reference,
                 'status'    => ExpectingType::SEND_PHONE,
                 'message'   => "Enter 10 digits of your phone number"
@@ -164,7 +164,7 @@ class PaystackGateway implements DcrGatewayInterface
             $transaction->expecting       = null;
             $transaction->save();
 
-            return $this->ok("Charge Attempted", new TransactionResource($transaction));
+            return $this->ok("Charge attempted", new TransactionResource($transaction));
         }
 
         return $this->unhandledStatusError($transaction, $submitResp->data->status);
@@ -194,7 +194,7 @@ class PaystackGateway implements DcrGatewayInterface
             $transaction->expecting       = null;
             $transaction->save();
 
-            return $this->nokTransaction("Charge Attempted", new ChargeResponseResource((object)[
+            return $this->nokTransaction("Charge attempted", new ChargeResponseResource((object)[
                 'reference' => $transaction->merchant_reference,
                 'status'    => "failed",
                 'message'   => $errorMessage
@@ -212,7 +212,7 @@ class PaystackGateway implements DcrGatewayInterface
             $transaction->expecting       = null;
             $transaction->save();
 
-            return $this->ok("Charge Attempted", new TransactionResource($transaction));
+            return $this->ok("Charge attempted", new TransactionResource($transaction));
         }
 
         // Yup critical error
@@ -243,7 +243,7 @@ class PaystackGateway implements DcrGatewayInterface
             $transaction->expecting       = null;
             $transaction->save();
 
-            return $this->nokTransaction("Charge Attempted", new ChargeResponseResource((object)[
+            return $this->nokTransaction("Charge attempted", new ChargeResponseResource((object)[
                 'reference' => $transaction->merchant_reference,
                 'status'    => "failed",
                 'message'   => $errorMessage
@@ -260,7 +260,7 @@ class PaystackGateway implements DcrGatewayInterface
             $transaction->expecting  = ExpectingType::SEND_OTP;
             $transaction->save();
 
-            return $this->ok("Charge Attempted", new ChargeResponseResource((object)[
+            return $this->ok("Charge attempted", new ChargeResponseResource((object)[
                 'reference' => $transaction->merchant_reference,
                 'status'    => ExpectingType::SEND_OTP,
                 'message'   => "An Otp will be sent to you."
@@ -276,7 +276,7 @@ class PaystackGateway implements DcrGatewayInterface
             $transaction->expecting       = null;
             $transaction->save();
 
-            return $this->ok("Charge Attempted", new TransactionResource($transaction));
+            return $this->ok("Charge attempted", new TransactionResource($transaction));
         }
 
         // Yup critical error
@@ -288,7 +288,7 @@ class PaystackGateway implements DcrGatewayInterface
 
         Log::error(sprintf("Transaction with UUID %s has an unhandled status: %s.", $transaction->uuid, $status));
 
-        return $this->nokTransaction("Charge Attempted", new ChargeResponseResource((object)[
+        return $this->nokTransaction("Charge attempted", new ChargeResponseResource((object)[
             'reference' => $transaction->merchant_reference,
             'status'    => "failed",
             'message'   => ErrorMessage::PROCESSING_ERROR
