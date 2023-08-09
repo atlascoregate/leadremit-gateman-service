@@ -7,18 +7,19 @@ use App\Enums\DcrProvider;
 use App\Traits\MoneyTrait;
 use App\Enums\CurrencyType;
 use App\Enums\ErrorMessage;
-use App\Enums\ExpectingType;
 use App\Models\Transaction;
+use App\Enums\ExpectingType;
 use App\Enums\TransactionStatus;
 use App\Traits\HttpResponseTrait;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Log;
 use App\Interface\DcrGatewayInterface;
-use App\Http\Resources\ChargeResponseResource;
+use App\ThirdParty\Providers\BaseProvider;
 use App\Http\Resources\TransactionResource;
+use App\Http\Resources\ChargeResponseResource;
 use App\ThirdParty\Providers\Paystack\PaystackService;
-use Illuminate\Http\JsonResponse;
 
-class PaystackGateway implements DcrGatewayInterface
+class PaystackGateway  extends BaseProvider implements DcrGatewayInterface
 {
     use MoneyTrait, HashTrait, HttpResponseTrait;
 
@@ -93,12 +94,12 @@ class PaystackGateway implements DcrGatewayInterface
         return $this->unhandledStatusError($transaction, $charge->data->status);
     }
 
-    public function submitPin(Transaction $transaction, string $pin): JsonResponse
+    public function submitPin(Transaction $transaction): JsonResponse
     {
 
         $payload = [
             "reference" => $transaction->reference,
-            "pin"       => $pin,
+            "pin"       => request()->pin,
         ];
 
         $submitResp = $this->service->submitPin($payload);
@@ -277,20 +278,7 @@ class PaystackGateway implements DcrGatewayInterface
             return $this->ok("Charge attempted", new TransactionResource($transaction));
         }
 
-        // Yup critical error
         return $this->unhandledStatusError($transaction, $submitResp->data->status);
-    }
-
-    protected function unhandledStatusError($transaction, $status)
-    {
-
-        Log::error(sprintf("Transaction with UUID %s has an unhandled status: %s.", $transaction->uuid, $status));
-
-        return $this->nokTransaction("Charge attempted", new ChargeResponseResource((object)[
-            'reference' => $transaction->merchant_reference,
-            'status'    => "failed",
-            'message'   => ErrorMessage::PROCESSING_ERROR
-        ]));
     }
 
     private function getChargePayload(Transaction $transaction): array

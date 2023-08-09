@@ -33,6 +33,8 @@ return [
     'interswitch' => [
         'base_url'      => env('INTERSWITCH_BASE_URL'),
         'client_id'     => env('INTERSWITCH_CLIENT_ID'),
-        'client_secret' => env('INTERSWITCH_CLIENT_SECRET')
+        'client_secret' => env('INTERSWITCH_CLIENT_SECRET'),
+        'exponent'      => env('INTERSWITCH_PUBLIC_EXPONENT'),
+        'modulus'       => env('INTERSWITCH_MODULUS')
     ],
 ];

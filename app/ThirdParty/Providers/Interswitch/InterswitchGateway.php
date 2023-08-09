@@ -7,19 +7,22 @@ use App\Enums\DcrProvider;
 use App\Traits\MoneyTrait;
 use App\Enums\CurrencyType;
 use App\Enums\ErrorMessage;
-use App\Enums\ExpectingType;
 use App\Models\Transaction;
+use App\Enums\ExpectingType;
+use App\Traits\EncryptionTrait;
 use App\Enums\TransactionStatus;
+use App\Utilities\AesEncryption;
 use App\Traits\HttpResponseTrait;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Log;
 use App\Interface\DcrGatewayInterface;
-use App\Http\Resources\ChargeResponseResource;
+use App\ThirdParty\Providers\BaseProvider;
 use App\Http\Resources\TransactionResource;
-use Illuminate\Http\JsonResponse;
+use App\Http\Resources\ChargeResponseResource;
 
-class InterswitchGateway implements DcrGatewayInterface
+class InterswitchGateway extends BaseProvider implements DcrGatewayInterface
 {
-    use MoneyTrait, HashTrait, HttpResponseTrait;
+    use MoneyTrait, HashTrait, HttpResponseTrait, EncryptionTrait;
 
     protected $service;
 
@@ -39,8 +42,10 @@ class InterswitchGateway implements DcrGatewayInterface
 
     public function initiate(Transaction $transaction): JsonResponse
     {
-        $transaction->status    = TransactionStatus::PROCESSING;
-        $transaction->expecting = ExpectingType::SEND_PIN;
+
+        $transaction->local_metadata = $this->encryptSensitivePayloadData();
+        $transaction->status         = TransactionStatus::PROCESSING;
+        $transaction->expecting      = ExpectingType::SEND_PIN;
         $transaction->save();
 
         return $this->ok("Charge attempted", new ChargeResponseResource((object)[
@@ -50,14 +55,51 @@ class InterswitchGateway implements DcrGatewayInterface
         ]));
     }
 
-    public function submitPin(Transaction $transaction, string $pin): JsonResponse
+    public function submitPin(Transaction $transaction): JsonResponse
     {
-        return $this->ok();
+
+        $chargeResp = $this->service->charge($this->getChargePayload($transaction));
+
+        if (!$this->isOkHttp($chargeResp->status())) {
+
+            Log::debug(sprintf("[%s]::Transaction with UUID %s charge attempt failed. Response: \n %s", $transaction->provider, $transaction->uuid, json_encode($chargeResp)));
+
+            $transaction->local_metadata  = null;
+            $transaction->status          = TransactionStatus::FAILED;
+            $transaction->expecting       = null;
+            $transaction->gateway_message = null;
+            $transaction->save();
+
+            return $this->nokTransaction("Charge attempted", new ChargeResponseResource((object)[
+                'reference' => $transaction->merchant_reference,
+                'status'    => "failed",
+                'message'   => ErrorMessage::PROCESSING_ERROR
+            ]));
+        }
+
+        $chargeResp = json_decode($chargeResp->body());
+
+        if ($chargeResp->responseCode === InterswitchConstants::SEND_OTP) {
+
+            Log::debug(sprintf("[%s]::Transaction with UUID %s requires OTP to proceed.", $transaction->provider, $transaction->uuid));
+
+            $transaction->expecting  = ExpectingType::SEND_OTP;
+            $transaction->save();
+
+            return $this->ok("Charge attempted", new ChargeResponseResource((object)[
+                'reference' => $transaction->merchant_reference,
+                'status'    => ExpectingType::SEND_OTP,
+                'message'   => "An Otp will be sent to you."
+            ]));
+        }
+
+
+        return $this->unhandledStatusError($transaction, $chargeResp->responseCode);
     }
 
     public function submitOtp(Transaction $transaction, string $otp): JsonResponse
     {
-        Log::debug(sprintf("Attempting to submit OTP to continue transaction with UUID %s.", $transaction->uuid));
+        Log::debug(sprintf("[%s]::Attempting to submit OTP to continue transaction with UUID %s.", $transaction->provider, $transaction->uuid));
 
         $payload = [
             "reference" => $transaction->reference,
@@ -72,26 +114,13 @@ class InterswitchGateway implements DcrGatewayInterface
     }
 
 
-    protected function unhandledStatusError($transaction, $status)
-    {
-
-        Log::error(sprintf("Transaction with UUID %s has an unhandled status: %s.", $transaction->uuid, $status));
-
-        return $this->nokTransaction("Charge Attempted", new ChargeResponseResource((object)[
-            'reference' => $transaction->merchant_reference,
-            'status'    => "failed",
-            'message'   => ErrorMessage::PROCESSING_ERROR
-        ]));
-    }
-
     private function getChargePayload(Transaction $transaction): array
     {
-        $request      = request();
         $sarepayEmail = config("gateman.payment_email");
 
         return [
             "customerId"     => $sarepayEmail,
-            "amount"         => $this->toSmallestUnit(CurrencyType::NIGERIA, $request->amount),
+            "amount"         => $transaction->amount,
             "transactionRef" => $transaction->reference,
             "currency"       => CurrencyType::NIGERIA,
             "authData"       => $this->generateAuthData($transaction)
@@ -101,22 +130,20 @@ class InterswitchGateway implements DcrGatewayInterface
     private function generateAuthData(Transaction $transaction): string
     {
 
-        $expiryDate = $this->craftExpiryDate();
+        $expiryDate = $this->craftExpiryDate($transaction);
 
-        // return InterswitchEncryption::encrypt($transaction->pan, $expiryDate, $transaction->cvv,  )
+        $aes = new AesEncryption();
 
-        // $authDataParams = [
-        //     "cvv"          => $request->cvv,
-        //     "number"       => $request->pan,
-        //     "expiry_month" => $request->expiry_month,
-        //     "expiry_year"  => $request->expiry_year
-        // ];
+        $local_metadata = json_decode($transaction->local_metadata);
 
-        return "";
+        $pan = $aes->decrypt($local_metadata->pan);
+        $cvv = $aes->decrypt($local_metadata->cvv);
+
+        return (new InterswitchEncryption())->encrypt($pan, $expiryDate, $cvv,  request()->pin);
     }
 
-    private function craftExpiryDate(): string
+    private function craftExpiryDate(Transaction $transaction): string
     {
-        return "";
+        return sprintf("%s%s", $transaction->expiry_month, $transaction->expiry_year);
     }
 }

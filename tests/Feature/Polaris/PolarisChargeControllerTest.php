@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Feature\Uba;
+namespace Tests\Feature\Polaris;
 
 use Tests\TestCase;
 use App\Traits\HashTrait;

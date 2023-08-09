@@ -67,7 +67,7 @@ class InterswitchService
     }
 
     public function charge($payload)
-    {
+    {        
         $this->setAccessToken();
 
         return $this->postRequest(self::CHARGE, $payload);

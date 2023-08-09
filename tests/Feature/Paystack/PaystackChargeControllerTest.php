@@ -250,7 +250,8 @@ class PaystackChargeControllerTest extends TestCase
             'merchant_reference' => $merchant_reference,
             'reference'          => $reference,
             'amount'             => $amount_unit,
-            'expecting'          => "send_pin"
+            'expecting'          => "send_pin",
+            'provider'           => DcrProvider::PAYSTACK
         ]);
 
 

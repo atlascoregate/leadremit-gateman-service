@@ -39,7 +39,6 @@ trait ProvidersTrait
     }
 
 
-
     /**
      * Map the resolved bank format recieved by Neutrino to saved provider
      * @param string $issuer | Card issuer resolved by Neurtino service

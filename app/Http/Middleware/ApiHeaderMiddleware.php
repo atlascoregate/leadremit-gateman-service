@@ -37,7 +37,7 @@ class ApiHeaderMiddleware
         $this->setRequiredAuthHeaders($request);
 
         $merchant = $this->getMerchant();
-
+        
         $request->merge(['merchant_id' => $merchant->id]);
 
         $this->checkApiKeysMatch($this->apiKey, $merchant->api_key);

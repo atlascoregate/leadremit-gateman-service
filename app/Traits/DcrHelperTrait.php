@@ -98,9 +98,19 @@ trait DcrHelperTrait
     {
         if ($transaction->status !== TransactionStatus::PROCESSING) {
 
-            Log::debug(sprintf("Cannot perform operation on transaction %s because it is not in a processing state", $transaction->reference));
+            Log::debug(sprintf("Cannot perform operation on transaction %s because it is not in a processing state", $transaction->uuid));
 
             __error(ErrorMessage::TRANSACTION_STATUS_CHANGED, 400);
+        }
+    }
+
+    public function validateTransactionHandler(Transaction $transaction, string $selectedProvider)
+    {
+        if ($transaction->provider !== $selectedProvider) {
+
+            Log::debug(sprintf("Transaction (%s) was initiated for %s but is attempting to be handled by %s", $transaction->uuid, $transaction->provider, $selectedProvider));
+
+            __error(ErrorMessage::PROCESSING_ERROR, 500);
         }
     }
 
