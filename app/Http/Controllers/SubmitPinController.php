@@ -47,6 +47,10 @@ class SubmitPinController extends Controller
 
     public function ensureExpectingPin(Transaction $transaction)
     {
-        $transaction->expecting !== ExpectingType::SEND_PIN && __error($this->expectingResponse($transaction->expecting), 400);
+        if (is_null($transaction->expecting) || ($transaction->expecting !== ExpectingType::SEND_PIN)) {
+
+            __error($this->expectingResponse($transaction->expecting), 400);
+        }
+        
     }
 }

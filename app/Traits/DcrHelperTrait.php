@@ -141,14 +141,15 @@ trait DcrHelperTrait
         __error(sprintf(ErrorMessage::NON_UNIQUE_REFERENCE, $reference), 400);
     }
 
-    protected function expectingResponse(string $expecting): string {
+    protected function expectingResponse(string|null $expecting): string {
 
         return match($expecting) {
             ExpectingType::SEND_OTP   => ErrorMessage::EXPECTING_OTP,
             ExpectingType::SEND_PHONE => ErrorMessage::EXPECTING_PHONE,
             ExpectingType::SEND_PIN   => ErrorMessage::EXPECTING_PIN,
-            default => "Unknown expectation for transaction"
+            default => ErrorMessage::PROCESSING_ERROR
         };
 
     }
+
 }

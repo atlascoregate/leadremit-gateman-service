@@ -15,7 +15,7 @@ use App\Enums\TransactionStatus;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
-class PaystackChargeControllerTest extends TestCase
+class PaystackInitiateControllerTest extends TestCase
 {
     use RefreshDatabase, HashTrait, TestHelperTrait;
 

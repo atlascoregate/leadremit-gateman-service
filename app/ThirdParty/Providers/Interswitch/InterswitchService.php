@@ -16,15 +16,7 @@ class InterswitchService
 
     const CHARGE       = '/api/v3/purchases';
 
-    const SUBMIT_PIN   = '/charge/submit_pin';
-
-    const SUBMIT_OTP   = '/charge/submit_otp';
-
-    const SUBMIT_PHONE = '/charge/submit_phone';
-
-    const QUERY        = '/api/query/:reference';
-
-    const REFUND       = '/api/refund';
+    const SUBMIT_OTP   = '/api/v3/purchases/otps/auths';
 
     private $clientInstance;
 

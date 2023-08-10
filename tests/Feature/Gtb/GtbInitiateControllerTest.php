@@ -12,7 +12,7 @@ use App\Enums\TransactionStatus;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
-class GtbChargeControllerTest extends TestCase
+class GtbInitiateControllerTest extends TestCase
 {
     use RefreshDatabase, HashTrait;
 
@@ -27,7 +27,6 @@ class GtbChargeControllerTest extends TestCase
 
     public function test_charge_endpoint_ok()
     {
-        putenv('API_ENVIRONMENT=production');
 
         Passport::actingAsClient(
             Client::factory()->create(),

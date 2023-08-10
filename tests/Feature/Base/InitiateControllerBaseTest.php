@@ -10,7 +10,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestHelperTrait;
 
 // TODO: validate provider handling is provider that initiated the software
-class ChargeControllerBaseTest extends TestCase
+class InitiateControllerBaseTest extends TestCase
 {
     use RefreshDatabase, HashTrait, TestHelperTrait;
 

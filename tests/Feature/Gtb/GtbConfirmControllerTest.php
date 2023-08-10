@@ -65,9 +65,7 @@ class GtbConfirmControllerTest extends TestCase
             'requires_otp_confirmation' => true
         ]);
 
-
         Http::fake([
-
             'dcr-java.gtb-encryption-1:8080/uniswitch/encrypt' => Http::response([
                 "message" => "<mock hash here>", // Not required for mock test
             ], 200, []),

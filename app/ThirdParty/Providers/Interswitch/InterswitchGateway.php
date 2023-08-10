@@ -83,7 +83,8 @@ class InterswitchGateway extends BaseProvider implements DcrGatewayInterface
 
             Log::debug(sprintf("[%s]::Transaction with UUID %s requires OTP to proceed.", $transaction->provider, $transaction->uuid));
 
-            $transaction->expecting  = ExpectingType::SEND_OTP;
+            $transaction->expecting      = ExpectingType::SEND_OTP;
+            $transaction->identifier_ref = $chargeResp->paymentId;
             $transaction->save();
 
             return $this->ok("Charge attempted", new ChargeResponseResource((object)[
