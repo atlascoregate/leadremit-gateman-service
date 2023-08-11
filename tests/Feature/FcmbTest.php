@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Feature\Fcmb;
+namespace Tests\Feature;
 
 use Tests\TestCase;
 use App\Enums\ErrorCode;
@@ -14,7 +14,7 @@ use App\Enums\TransactionStatus;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
-class FcmbChargeControllerTest extends TestCase
+class FcmbTest extends TestCase
 {
     use RefreshDatabase, HashTrait;
 

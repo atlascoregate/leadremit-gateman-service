@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Feature\Gtb;
+namespace Tests\Feature;
 
 use Tests\TestCase;
 use App\Models\Merchant;
@@ -12,7 +12,7 @@ use App\Enums\TransactionStatus;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
-class GtbInitiateControllerTest extends TestCase
+class GtbTest extends TestCase
 {
     use RefreshDatabase, HashTrait;
 

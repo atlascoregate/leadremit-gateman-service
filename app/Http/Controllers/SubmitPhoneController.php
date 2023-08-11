@@ -6,6 +6,7 @@ use App\Models\Transaction;
 use App\Enums\ExpectingType;
 use App\Traits\DcrHelperTrait;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Log;
 use App\Http\Requests\SubmitPhoneRequest;
 
 class SubmitPhoneController extends Controller
@@ -35,6 +36,9 @@ class SubmitPhoneController extends Controller
         $this->ensureExpectingOtp($transaction);
 
         $providerClass = $this->providerFactory->resolveFromProvider($transaction->provider);
+
+        Log::debug(sprintf("[%s]::Submitting phone to continue transaction with UUID %s.", $transaction->provider, $transaction->uuid));
+
 
         return $providerClass->submitPhone($transaction, $request->phone);
     }

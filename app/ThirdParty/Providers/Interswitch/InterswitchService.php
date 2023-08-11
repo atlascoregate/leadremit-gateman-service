@@ -65,31 +65,20 @@ class InterswitchService
         return $this->postRequest(self::CHARGE, $payload);
     }
 
-    public function submitPin($payload)
-    {
-
-        return $this->postRequest(self::SUBMIT_PIN, $payload);
-    }
-
     public function submitOtp($payload)
     {
+        $this->setAccessToken();
 
         return $this->postRequest(self::SUBMIT_OTP, $payload);
     }
 
-    public function submitPhone($payload)
-    {
+    // public function query($reference)
+    // {
+    //     return $this->getRequest(str_replace(':reference', $reference, self::QUERY));
+    // }
 
-        return $this->postRequest(self::SUBMIT_PHONE, $payload);
-    }
-
-    public function query($reference)
-    {
-        return $this->getRequest(str_replace(':reference', $reference, self::QUERY));
-    }
-
-    public function refund($payload)
-    {
-        return $this->postRequest(self::REFUND, $payload);
-    }
+    // public function refund($payload)
+    // {
+    //     return $this->postRequest(self::REFUND, $payload);
+    // }
 }

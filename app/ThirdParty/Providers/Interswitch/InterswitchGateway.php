@@ -9,6 +9,7 @@ use App\Enums\CurrencyType;
 use App\Enums\ErrorMessage;
 use App\Models\Transaction;
 use App\Enums\ExpectingType;
+use App\Enums\ResponseMessage;
 use App\Traits\EncryptionTrait;
 use App\Enums\TransactionStatus;
 use App\Utilities\AesEncryption;
@@ -40,9 +41,13 @@ class InterswitchGateway extends BaseProvider implements DcrGatewayInterface
         return DcrProvider::INTERSWITCH;
     }
 
+    public function makeReference(): string
+    {
+        return $this->genUniqRef();
+    }
+
     public function initiate(Transaction $transaction): JsonResponse
     {
-
         $transaction->local_metadata = $this->encryptSensitivePayloadData();
         $transaction->status         = TransactionStatus::PROCESSING;
         $transaction->expecting      = ExpectingType::SEND_PIN;
@@ -55,12 +60,15 @@ class InterswitchGateway extends BaseProvider implements DcrGatewayInterface
         ]));
     }
 
+
     public function submitPin(Transaction $transaction): JsonResponse
     {
+        // Encrypt and save PIN
+        $transaction = $this->storeEncryptedPin($transaction);
 
         $chargeResp = $this->service->charge($this->getChargePayload($transaction));
 
-        if (!$this->isOkHttp($chargeResp->status())) {
+        if (!$this->isOkHttpCode($chargeResp->status())) {
 
             Log::debug(sprintf("[%s]::Transaction with UUID %s charge attempt failed. Response: \n %s", $transaction->provider, $transaction->uuid, json_encode($chargeResp)));
 
@@ -90,7 +98,7 @@ class InterswitchGateway extends BaseProvider implements DcrGatewayInterface
             return $this->ok("Charge attempted", new ChargeResponseResource((object)[
                 'reference' => $transaction->merchant_reference,
                 'status'    => ExpectingType::SEND_OTP,
-                'message'   => "An Otp will be sent to you."
+                'message'   => ResponseMessage::SEND_OTP
             ]));
         }
 
@@ -102,16 +110,25 @@ class InterswitchGateway extends BaseProvider implements DcrGatewayInterface
     {
         Log::debug(sprintf("[%s]::Attempting to submit OTP to continue transaction with UUID %s.", $transaction->provider, $transaction->uuid));
 
-        $payload = [
-            "reference" => $transaction->reference,
-            "otp"       => $otp,
-        ];
+        $submitOtpResp = $this->service->submitOtp($this->getSubmitOtpPayload($transaction));
 
-        $submitResp = $this->service->submitOtp($payload);
+        //  if (!$this->isOkHttpCode($submitOtpResp->status())) {
+            
+        //     //TODO: handle this
 
-        $submitResp = json_decode($submitResp->body());
+        // }
 
-        dd($submitResp);
+        $submitOtpResp = json_decode($submitOtpResp->body());
+
+        dd($submitOtpResp);
+
+        if (!isset($submitOtpResp->responseCode)) {
+
+
+            
+        }
+
+
     }
 
 
@@ -128,6 +145,22 @@ class InterswitchGateway extends BaseProvider implements DcrGatewayInterface
         ];
     }
 
+    private function getSubmitOtpPayload(Transaction $transaction): array
+    {
+        if (!$transaction->identifier_ref) {
+            Log::error(sprintf("[%s]::Missing transaction identifier reference: %s", $transaction->provider, $transaction->uuid));
+
+            __error(ErrorMessage::PROCESSING_ERROR, 500);
+        }
+
+        return [
+            "otp"       => request()->otp,
+            "paymentId" => $transaction->identifier_ref,
+            "authData"  => $this->generateAuthData($transaction)
+        ];
+    }
+
+
     private function generateAuthData(Transaction $transaction): string
     {
 
@@ -137,10 +170,17 @@ class InterswitchGateway extends BaseProvider implements DcrGatewayInterface
 
         $local_metadata = json_decode($transaction->local_metadata);
 
+        if (!$local_metadata->pan || !$local_metadata->cvv || !$local_metadata->pin) {
+            __error(ErrorMessage::PROCESSING_ERROR, 500);
+        }
+
         $pan = $aes->decrypt($local_metadata->pan);
         $cvv = $aes->decrypt($local_metadata->cvv);
+        $pin = $aes->decrypt($local_metadata->pin);
 
-        return (new InterswitchEncryption())->encrypt($pan, $expiryDate, $cvv,  request()->pin);
+
+
+        return (new InterswitchEncryption())->encrypt($pan, $expiryDate, $cvv, $pin);
     }
 
     private function craftExpiryDate(Transaction $transaction): string

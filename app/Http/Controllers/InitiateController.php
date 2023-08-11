@@ -41,7 +41,9 @@ class InitiateController extends Controller
 
         $providerName = $providerClass->getProviderName();
 
-        $transaction = $this->saveTransaction($cardInfo, $providerName);
+        $providerTranxRef = $providerClass->makeReference();
+
+        $transaction = $this->saveTransaction($cardInfo, $providerName, $providerTranxRef);
 
         Log::debug(sprintf("Initiating transaction for UUID %s with %s", $transaction->uuid, $providerName));
 
@@ -57,13 +59,13 @@ class InitiateController extends Controller
      * 
      * @return App\Models\Transaction;
      */
-    private function saveTransaction(array $cardInfo, string $providerName): Transaction
+    private function saveTransaction(array $cardInfo, string $providerName, string $ref): Transaction
     {
         $request = request();
 
         return  Transaction::create([
             'amount'             => $this->toSmallestUnit(CurrencyType::NIGERIA, $request->amount),
-            'reference'          => $this->genUniqRef(),
+            'reference'          => $ref,
             'merchant_id'        => $request->merchant_id,
             'merchant_reference' => $request->reference,
             'bin'                => $this->extractCardBin($request->pan),

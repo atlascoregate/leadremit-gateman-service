@@ -9,8 +9,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestHelperTrait;
 
-// TODO: validate provider handling is provider that initiated the software
-class InitiateControllerBaseTest extends TestCase
+class BaseTest extends TestCase
 {
     use RefreshDatabase, HashTrait, TestHelperTrait;
 

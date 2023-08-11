@@ -22,4 +22,10 @@ interface DcrGatewayInterface
      * @return string
      */
     public function getProviderName(): string;
+
+    /**
+     * Craft reference code accepted provider format
+     * @return string
+     */
+    public function makeReference(): string;
 }

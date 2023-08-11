@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Feature\Paystack;
+namespace Tests\Feature;
 
 use Tests\TestCase;
 use App\Models\Channel;
@@ -15,7 +15,7 @@ use App\Enums\TransactionStatus;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
-class PaystackInitiateControllerTest extends TestCase
+class PaystackTest extends TestCase
 {
     use RefreshDatabase, HashTrait, TestHelperTrait;
 

@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Feature\Polaris;
+namespace Tests\Feature;
 
 use Tests\TestCase;
 use App\Traits\HashTrait;
@@ -11,7 +11,7 @@ use App\Enums\TransactionStatus;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
-class PolarisChargeControllerTest extends TestCase
+class PolarisTest extends TestCase
 {
     use RefreshDatabase, HashTrait, TestHelperTrait;
 

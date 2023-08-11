@@ -39,6 +39,11 @@ class PaystackGateway  extends BaseProvider implements DcrGatewayInterface
         return DcrProvider::PAYSTACK;
     }
 
+    public function makeReference(): string
+    {
+        return $this->genUniqRef();
+    }
+
     public function initiate(Transaction $transaction): JsonResponse
     {
 
