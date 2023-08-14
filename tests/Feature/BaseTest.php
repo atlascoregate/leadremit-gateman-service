@@ -46,7 +46,7 @@ class BaseTest extends TestCase
             ],
         ];
 
-        $response = $this->postJson('/api/charge', $payload, $this->headers);
+        $response = $this->postJson('/api/initiate', $payload, $this->headers);
 
         $response->assertStatus(400)
             ->assertExactJson([
@@ -109,7 +109,7 @@ class BaseTest extends TestCase
 
     private function assertInvalidRequestPayload(array $payload, string $message, $headers): void
     {
-        $response = $this->postJson('/api/charge', $payload, $headers);
+        $response = $this->postJson('/api/initiate', $payload, $headers);
 
         $response->assertStatus(422)
             ->assertExactJson([

@@ -32,27 +32,25 @@ class BaseProvider {
 
     }
 
-    /**
-     * Encrypt and store pin from the request in the transaction local_metadata
-     * This function assumes that cvv2 and pan are already stored in the local_metadata
-     * 
-     * @param Transaction $transaction
-     * 
-     * @return Transaction
-     */
-    protected function storeEncryptedPin(Transaction $transaction): Transaction
-    {
-        $aes = new AesEncryption();
+    // /**
+    //  * Encrypt and store pin from the request in the transaction local_metadata
+    //  * This function assumes that cvv2 and pan are already stored in the local_metadata
+    //  * 
+    //  * @param Transaction $transaction
+    //  * 
+    //  * @return Transaction
+    //  */
+    // protected function storeEncryptedPin(Transaction $transaction): Transaction
+    // {
+    //     $aes = new AesEncryption();
 
-        $local_metadata = json_decode($transaction->local_metadata);
+    //     $local_metadata = json_decode($transaction->local_metadata);
+    //     $local_metadata->pin = $aes->encrypt(request()->pin); 
+    //     $transaction->local_metadata = json_encode($local_metadata);
+    //     $transaction->save();
 
-        $local_metadata->pin = $aes->encrypt(request()->pin);
-
-        $transaction->local_metadata = $local_metadata;
-        $transaction->save();
-
-        return $transaction;
-    }
+    //     return $transaction;
+    // }
 
 
 

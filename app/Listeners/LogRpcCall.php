@@ -12,13 +12,6 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 
 class LogRpcCall
 {
-    /**
-     * Create the event listener.
-     */
-    public function __construct()
-    {
-        //
-    }
 
     /**
      * Handle the event.
@@ -29,11 +22,12 @@ class LogRpcCall
 
         ApiLog::create(
             [
-                'provider' => Utility::getClassName($event->provider),
-                'endpoint' => $event->endpoint,
-                'method' => $event->method,
-                'request'  => json_encode($request),
-                'response' => json_encode($event->response)
+                'provider'    => Utility::getClassName($event->provider),
+                'endpoint'    => $event->endpoint,
+                'method'      => $event->method,
+                'request'     => json_encode($request),
+                'response'    => json_encode($event->response),
+                'status_code' => $event->statusCode
             ]
         );
     }

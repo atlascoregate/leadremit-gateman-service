@@ -16,25 +16,31 @@ class InterswitchService
 
     const CHARGE       = '/api/v3/purchases';
 
+    const REQUERY      = '/collections/api/v1/gettransaction.json?merchantCode=%s&transactionReference=%s&amount=%s /';
+
     const SUBMIT_OTP   = '/api/v3/purchases/otps/auths';
 
+    /**
+     *@var Illuminate\Support\Facades\Http $clientInstance
+     */
     private $clientInstance;
 
-    private function setAccessToken()
+    private function setInstanceWithAccessToken()
     {
         $config = config('dcr.interswitch');
 
-        $client_id     = Utility::throwFalsey($config['client_id']);
-        $base_url      = Utility::throwFalsey($config['base_url']);
-        $client_secret = Utility::throwFalsey($config['client_secret']);
+        $client_id      = Utility::throwFalsey($config['client_id']);
+        $token_base_url = Utility::throwFalsey($config['token_base_url']);
+        $base_url       = Utility::throwFalsey($config['base_url']);
+        $client_secret  = Utility::throwFalsey($config['client_secret']);
 
         $authorization = base64_encode(sprintf("%s:%s", $client_id, $client_secret));
 
         $authTokenResp = Http::withHeaders([
-            'Authorization' => sprintf("Basic %s", $authorization),
-            'Content-Type' => 'application/x-www-form-urlencoded',
+            'Authorization' => sprintf("Basic %s", $authorization)
         ])
-            ->baseUrl($base_url)
+            ->baseUrl($token_base_url)
+            ->asForm()
             ->post(SELF::OAUTH_TOKEN, [
                 'grant_type' => 'client_credentials',
             ]);
@@ -54,28 +60,29 @@ class InterswitchService
             "Content-Type"  => "application/json",
             "accept"        => "application/json",
             "cache-control" => "no-cache"
-        ])->withToken($accessToken)
-            ->baseUrl(Utility::throwFalsey($config['base_url']));
+        ])
+            ->withToken($accessToken)
+            ->baseUrl($base_url);
     }
 
     public function charge($payload)
-    {        
-        $this->setAccessToken();
+    {
+        $this->setInstanceWithAccessToken();
 
         return $this->postRequest(self::CHARGE, $payload);
     }
 
     public function submitOtp($payload)
     {
-        $this->setAccessToken();
+        $this->setInstanceWithAccessToken();
 
         return $this->postRequest(self::SUBMIT_OTP, $payload);
     }
 
-    // public function query($reference)
-    // {
-    //     return $this->getRequest(str_replace(':reference', $reference, self::QUERY));
-    // }
+    public function query($reference)
+    {
+        return $this->getRequest(str_replace(':reference', $reference, self::REQUERY));
+    }
 
     // public function refund($payload)
     // {

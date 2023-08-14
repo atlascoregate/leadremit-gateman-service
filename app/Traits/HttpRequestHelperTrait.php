@@ -3,7 +3,6 @@
 namespace App\Traits;
 
 use App\Events\RpcCall;
-use App\Enums\ErrorCode;
 use App\Enums\ErrorMessage;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Http\Client\ConnectionException;
@@ -24,7 +23,7 @@ trait HttpRequestHelperTrait
 
             $response = $this->clientInstance->post($url, $data);
 
-            $log && event(new RpcCall(get_class($this), $url, 'POST', $response->json(), $data));
+            $log && event(new RpcCall(get_class($this), $url, 'POST', $response->json(), $response->status(), $data));
 
             return $response;
         } catch (ConnectionException $th) {
@@ -39,7 +38,7 @@ trait HttpRequestHelperTrait
     {
         $response = $this->clientInstance->post($url);
 
-        $log && event(new RpcCall(get_class($this), $url, 'GET', $response->json(), []));
+        $log && event(new RpcCall(get_class($this), $url, 'GET', $response->json(), $response->status(), []));
 
         return json_decode($response->body());
     }

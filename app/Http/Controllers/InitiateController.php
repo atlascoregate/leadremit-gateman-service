@@ -9,6 +9,7 @@ use App\Models\Transaction;
 use App\Enums\TransactionType;
 use App\Traits\DcrHelperTrait;
 use App\Enums\TransactionStatus;
+use App\Utilities\AesEncryption;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Log;
 use App\Http\Requests\ChargeCardRequest;
@@ -63,6 +64,13 @@ class InitiateController extends Controller
     {
         $request = request();
 
+        $aes = new AesEncryption();
+
+        $data = [
+            'pan' => $aes->encrypt(request()->pan),
+            'cvv' => $aes->encrypt(request()->cvv)
+        ];
+
         return  Transaction::create([
             'amount'             => $this->toSmallestUnit(CurrencyType::NIGERIA, $request->amount),
             'reference'          => $ref,
@@ -81,6 +89,7 @@ class InitiateController extends Controller
             'card_brand'         => $cardInfo['card_brand'],
             'card_type'          => $cardInfo['card_type'],
             'card_country_code'  => $cardInfo['card_country_code'],
+            'local_metadata'     => json_encode($data),
             'environment'        => currentEnvironment()
         ]);
     }

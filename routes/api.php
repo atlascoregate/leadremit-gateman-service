@@ -12,7 +12,7 @@ use App\Http\Controllers\SubmitPhoneController;
 
 Route::middleware(['api.header'])->group(function () {
 
-    Route::post('charge', InitiateController::class);
+    Route::post('initiate', InitiateController::class);
 
     Route::post('submit-pin', SubmitPinController::class);
     Route::post('submit-otp', SubmitOtpController::class);
@@ -21,7 +21,7 @@ Route::middleware(['api.header'])->group(function () {
     Route::get('query/{reference}', QueryController::class);
     Route::post('refund', RefundController::class);
     
-    Route::post('merchant', [MerchantController::class, 'create']);
-    Route::post('merchant/rotate-keys', [MerchantController::class, 'rotateKeys']);
-    Route::get('merchant/{merchant_uuid}', [MerchantController::class, 'show']);
+    // Route::post('merchant', [MerchantController::class, 'create']);
+    // Route::post('merchant/rotate-keys', [MerchantController::class, 'rotateKeys']);
+    // Route::get('merchant/{merchant_uuid}', [MerchantController::class, 'show']);
 });

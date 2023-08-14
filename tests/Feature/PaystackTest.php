@@ -85,7 +85,7 @@ class PaystackTest extends TestCase
             ],
         ];
 
-        $response = $this->postJson('/api/charge', $payload, $this->headers);
+        $response = $this->postJson('/api/initiate', $payload, $this->headers);
 
         $response->assertStatus(200)
             ->assertJson([
@@ -164,7 +164,7 @@ class PaystackTest extends TestCase
             ],
         ];
 
-        $response = $this->postJson('/api/charge', $payload, $this->headers);
+        $response = $this->postJson('/api/initiate', $payload, $this->headers);
 
         $response->assertStatus(200)
             ->assertJson([
@@ -216,7 +216,7 @@ class PaystackTest extends TestCase
             ],
         ];
 
-        $response = $this->postJson('/api/charge', $payload, $this->headers);
+        $response = $this->postJson('/api/initiate', $payload, $this->headers);
 
         $response->assertStatus(200)
             ->assertJson([
