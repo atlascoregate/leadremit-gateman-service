@@ -10,7 +10,6 @@ use App\Enums\ErrorMessage;
 use App\Models\Transaction;
 use App\Enums\ExpectingType;
 use App\Enums\ResponseMessage;
-use App\Traits\EncryptionTrait;
 use App\Enums\TransactionStatus;
 use App\Utilities\AesEncryption;
 use App\Traits\HttpResponseTrait;
@@ -20,7 +19,6 @@ use App\Interface\DcrGatewayInterface;
 use App\ThirdParty\Providers\BaseProvider;
 use App\Http\Resources\TransactionResource;
 use App\Http\Resources\ChargeResponseResource;
-use App\Http\Resources\Secure3DsResource;
 
 class InterswitchGateway extends BaseProvider implements DcrGatewayInterface
 {
@@ -92,15 +90,32 @@ class InterswitchGateway extends BaseProvider implements DcrGatewayInterface
 
         $chargeResp = json_decode($chargeResp->body());
 
-        Log::debug(sprintf("[%s]::Transaction with UUID %s is successful.", $transaction->provider, $transaction->uuid));
+        if ($chargeResp->responseCode === InterswitchConstants::SECURE_3DS) {
 
-        $transaction->local_metadata  = null;
-        $transaction->status          = TransactionStatus::SUCCESS;
-        $transaction->gateway_message = $chargeResp->message;
-        $transaction->expecting       = null;
-        $transaction->save();
+            return $this->transactionRequires3ds($transaction, $chargeResp);
+        }
 
-        return $this->ok("Charge attempted", new TransactionResource($transaction));
+
+        if ($chargeResp->responseCode === InterswitchConstants::SUCCESS) {
+
+
+            Log::debug(sprintf("[%s]::Transaction with UUID %s is successful.", $transaction->provider, $transaction->uuid));
+
+            $transaction->local_metadata  = null;
+            $transaction->status          = TransactionStatus::SUCCESS;
+            $transaction->gateway_message = $chargeResp->message;
+            $transaction->expecting       = null;
+            $transaction->save();
+
+            return $this->ok("Charge attempted", new TransactionResource($transaction));
+
+
+        }
+
+    
+
+
+
     }
 
 
@@ -145,22 +160,8 @@ class InterswitchGateway extends BaseProvider implements DcrGatewayInterface
 
         if ($chargeResp->responseCode === InterswitchConstants::SECURE_3DS) {
 
-            Log::debug(sprintf("[%s]::Transaction with UUID %s requires 3DS to proceed.", $transaction->provider, $transaction->uuid));
+            return $this->transactionRequires3ds($transaction, $chargeResp);
 
-            $transaction->expecting      = ExpectingType::SECURE_3DS;
-            $transaction->identifier_ref = $chargeResp->paymentId;
-            $transaction->save();
-
-            return $this->ok("Charge attempted", new ChargeResponseResource((object)[
-                'reference'   => $transaction->merchant_reference,
-                'status'      => ExpectingType::SECURE_3DS,
-                'message'     => ResponseMessage::SECURE_3DS,
-                'secure_3ds' => [
-                    "url"    => $chargeResp->ACSUrl,
-                    "token"  => $chargeResp->jwt,
-                    "md"     => $chargeResp->MD
-                ]
-            ]));
         }
 
 
@@ -214,6 +215,26 @@ class InterswitchGateway extends BaseProvider implements DcrGatewayInterface
         $transaction->save();
 
         return $this->ok("Charge attempted", new TransactionResource($transaction));
+    }
+
+    private function transactionRequires3ds(Transaction $transaction, $httpResp) {
+
+        Log::debug(sprintf("[%s]::Transaction with UUID %s requires redirect Auth to proceed.", $transaction->provider, $transaction->uuid));
+
+        $transaction->update([
+            'status' => TransactionStatus::PROCESSING,
+            'identifier_ref' => $httpResp->paymentId
+        ]);
+
+        return $this->ok("Charge attempted", new ChargeResponseResource((object)[
+            'reference' => $transaction->merchant_reference,
+            'status' => ExpectingType::REDIRECT_AUTH,
+            'require_auth' => [
+                "url"   => $httpResp->ACSUrl,
+                "token" => $httpResp->jwt,
+                "md"    => $httpResp->MD
+            ]
+        ]));
     }
 
 

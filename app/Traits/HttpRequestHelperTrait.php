@@ -36,10 +36,20 @@ trait HttpRequestHelperTrait
 
     protected function getRequest($url, $log = false)
     {
-        $response = $this->clientInstance->post($url);
+        try {
 
-        $log && event(new RpcCall(get_class($this), $url, 'GET', $response->json(), $response->status(), []));
+            $response = $this->clientInstance->get($url);
 
-        return json_decode($response->body());
+            $log && event(new RpcCall(get_class($this), $url, 'GET', $response->json(), $response->status(), []));
+
+            return $response;
+            
+        } catch (ConnectionException $th) {
+
+            Log::error(sprintf("Unable to establish connection with %s", get_class($this)));
+
+            __error(ErrorMessage::PROCESSING_ERROR, 500);
+        }
+
     }
 }

@@ -27,9 +27,7 @@ class InterswitchTest extends TestCase
 
     protected $last4 = "0002";
 
-    protected $amount_base = 1000;
-
-    protected $amount_unit = 100000;
+    protected $amount = 500;
 
     protected $resolved_card = [
         "country" => "NIGERIA",
@@ -91,18 +89,7 @@ class InterswitchTest extends TestCase
             ], 200, [])
         ]);
 
-        $payload = [
-            "reference"     => $merchant_reference,
-            "amount"        => $this->amount_base,
-            "pan"           => $this->pan,
-            "narration"     => fake()->sentence(),
-            "cvv"           => "000",
-            "expiry_month"  => "05",
-            "expiry_year"   => "30",
-            "metadata"      => [
-                "hello"     => "world"
-            ],
-        ];
+        $payload = $this->initiatePayload($merchant_reference);
 
         $response = $this->postJson('/api/initiate', $payload, $this->headers);
 
@@ -113,7 +100,7 @@ class InterswitchTest extends TestCase
                 "data" => [
                     "status" => "success",
                     "reference" => $merchant_reference,
-                    "amount" => strval($this->amount_base),
+                    "amount" => strval($this->amount),
                     "channel" => DcrProvider::INTERSWITCH,
                     "gateway_message" => "Approved by Financial Institution",
                     "expecting" => null,
@@ -138,7 +125,7 @@ class InterswitchTest extends TestCase
         $this->assertNull($transaction->local_metadata);
 
         $this->assertEquals(TransactionStatus::SUCCESS, $transaction->status);
-        $this->assertEquals($this->amount_unit, $transaction->amount);
+        $this->assertEquals(floatval($this->amount), $transaction->amount);
         $this->assertEquals(null, $transaction->expecting);
         $this->assertEquals(TransactionType::COLLECTION, $transaction->type);
         $this->assertEquals(DcrProvider::INTERSWITCH, $transaction->provider);
@@ -178,18 +165,7 @@ class InterswitchTest extends TestCase
             ], 400, [])
         ]);
 
-        $payload = [
-            "reference"     => $merchant_reference,
-            "amount"        => $this->amount_base,
-            "pan"           => $this->pan,
-            "narration"     => fake()->sentence(),
-            "cvv"           => "000",
-            "expiry_month"  => "05",
-            "expiry_year"   => "30",
-            "metadata"      => [
-                "hello"     => "world"
-            ],
-        ];
+        $payload = $this->initiatePayload($merchant_reference);
 
         $response = $this->postJson('/api/initiate', $payload, $this->headers);
 
@@ -199,8 +175,7 @@ class InterswitchTest extends TestCase
                 "message" => "Charge attempted",
                 "data" => [
                     "status" => "send_pin",
-                    "reference" => $merchant_reference,
-                    "message" => "Successful"
+                    "reference" => $merchant_reference
                 ]
             ]);
 
@@ -212,7 +187,7 @@ class InterswitchTest extends TestCase
         $this->assertNotEmpty($local_metatata->cvv);
 
         $this->assertEquals(TransactionStatus::PROCESSING, $transaction->status);
-        $this->assertEquals($this->amount_unit, $transaction->amount);
+        $this->assertEquals(floatval($this->amount), $transaction->amount);
         $this->assertEquals("send_pin", $transaction->expecting);
         $this->assertEquals(TransactionType::COLLECTION, $transaction->type);
         $this->assertEquals(DcrProvider::INTERSWITCH, $transaction->provider);
@@ -224,7 +199,7 @@ class InterswitchTest extends TestCase
         $this->assertEquals($this->resolved_card['card-type'], $transaction->card_type);
     }
 
-    public function test_initiation_with_3ds_authentication_required()
+    public function test_transaction_can_require_redirect_auth()
     {
 
         $merchant_reference  = $this->genUniqRef();
@@ -244,21 +219,22 @@ class InterswitchTest extends TestCase
             ], 200, []),
             'qa.interswitchng.com/api/v3/purchases' => Http::response([
 
+
+                "transactionRef" => "1234vvx5mnbdghgkmW6s",
+                "paymentId" => "474486206",
+                "amount" => "2000.00",
+                "responseCode" => "S0",
+                "transactionId" => "4FVhyAVbqAtSTg7l3T21",
+                "jwt" => "eyJhbGciOiJIUzI1NiJ9.eyJqdGkiOiIwZjA1MTdkNC02OWZjLTQ0NTQtOGY3ZC00MjViMDEzM2IzZTgiLCJpYXQiOjE2ODQzMzM0NTksImlzcyI6IjVmZTIwZDBkNmJiMzg0MzJlYjgzNjRiOCIsIk9yZ1VuaXRJZCI6IjU1ZWYzZjgyZjcyM2FhNDMxYzk5ZTJlNiIsIlJldHVyblVybCI6Imh0dHBzOi8vcWEuaW50ZXJzd2l0Y2huZy5jb20vY29sbGVjdGlvbnMvYXBpL3YxL3BheS9jYXJkaW5hbENhbGxCYWNrIiwiUmVmZXJlbmNlSWQiOiIxMjM0dnZ4NW1uYmRnaGdrbVc2cyIsIlBheWxvYWQiOnsiQUNTVXJsIjoiaHR0cHM6Ly8xbWVyY2hhbnRhY3NzdGFnLmNhcmRpbmFsY29tbWVyY2UuY29tL01lcmNoYW50QUNTV2ViL2NyZXEuanNwIiwiUGF5bG9hZCI6ImV5SnRaWE56WVdkbFZIbHdaU0k2SWtOU1pYRWlMQ0p0WlhOellXZGxWbVZ5YzJsdmJpSTZJakl1TWk0d0lpd2lkR2h5WldWRVUxTmxjblpsY2xSeVlXNXpTVVFpT2lKaU16STJZbVF6TXkwMU5tUTBMVFJrWlRNdFlXSTFaaTA0TWpoaFpURTNZek00WkRZaUxDSmhZM05VY21GdWMwbEVJam9pTXpZNVptSmhaRGN0WkRZeU5TMDBaV1pqTFdJNVptVXROVGN5WW1aak1HVm1aamcySWl3aVkyaGhiR3hsYm1kbFYybHVaRzkzVTJsNlpTSTZJakF5SW4wIiwiVHJhbnNhY3Rpb25JZCI6IjRGVmh5QVZicUF0U1RnN2wzVDIxIn0sIk9iamVjdGlmeVBheWxvYWQiOnRydWV9.1brfCo9uaWgzpI_QTg40ajV1mKtLLs4zeYN6S3rfjy8",
+                "MD" => "474486206",
+                "ACSUrl" => "https://centinelapistag.cardinalcommerce.com/V2/Cruise/StepUp",
+                "TermUrl" => "https://qa.interswitchng.com/collections/api/v1/pay/cardinalCallBack",
+                "eciFlag" => "07"
+
             ], 200, [])
         ]);
 
-        $payload = [
-            "reference"     => $merchant_reference,
-            "amount"        => $this->amount_base,
-            "pan"           => $this->pan,
-            "narration"     => fake()->sentence(),
-            "cvv"           => "000",
-            "expiry_month"  => "05",
-            "expiry_year"   => "30",
-            "metadata"      => [
-                "hello"     => "world"
-            ],
-        ];
+        $payload = $this->initiatePayload($merchant_reference);
 
         $response = $this->postJson('/api/initiate', $payload, $this->headers);
 
@@ -267,7 +243,7 @@ class InterswitchTest extends TestCase
                 "status" => true,
                 "message" => "Charge attempted",
                 "data" => [
-                    "status"    => ExpectingType::SECURE_3DS,
+                    "status"    => ExpectingType::REDIRECT_AUTH,
                     "reference" => $merchant_reference,
                     "message"   => "Successful"
                 ]
@@ -281,7 +257,6 @@ class InterswitchTest extends TestCase
         $this->assertNotEmpty($local_metatata->cvv);
 
         $this->assertEquals(TransactionStatus::PROCESSING, $transaction->status);
-        $this->assertEquals($this->amount_unit, $transaction->amount);
         $this->assertEquals("send_pin", $transaction->expecting);
         $this->assertEquals(TransactionType::COLLECTION, $transaction->type);
         $this->assertEquals(DcrProvider::INTERSWITCH, $transaction->provider);

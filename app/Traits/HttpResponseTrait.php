@@ -36,7 +36,7 @@ trait HttpResponseTrait
     {
         return response()->json(
             [
-                "status"  => false,
+                "status"  => true,
                 "message" => $message,
                 "data"    => $data
             ],

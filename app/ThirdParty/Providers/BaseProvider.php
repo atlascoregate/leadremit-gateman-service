@@ -17,7 +17,7 @@ class BaseProvider {
 
         Log::error(sprintf("[%s]::Transaction with UUID %s has an unhandled status: %s.", $transaction->provider, $transaction->uuid, $status));
 
-        return $this->nokTransaction("Charge attempted", new ChargeResponseResource((object)[
+        return $this->ok("Charge attempted", new ChargeResponseResource((object)[
             'reference' => $transaction->merchant_reference,
             'status'    => "failed",
             'message'   => ErrorMessage::PROCESSING_ERROR

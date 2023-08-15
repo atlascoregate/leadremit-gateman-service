@@ -23,13 +23,13 @@ class ChannelSeeder extends Seeder
                 "name"       => DcrProvider::PAYSTACK,
                 "currency"   => CurrencyType::NIGERIA,
                 "status"     => ChannelStatus::ACTIVE,
-                "is_default" => false
+                "is_default" => true
             ],
             [
                 "name"       => DcrProvider::INTERSWITCH,
                 "currency"   => CurrencyType::NIGERIA,
                 "status"     => ChannelStatus::ACTIVE,
-                "is_default" => true
+                "is_default" => false
             ]
         ];
 

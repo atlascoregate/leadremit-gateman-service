@@ -39,6 +39,7 @@ class SubmitPinController extends Controller
 
         $this->validateTransactionHandler($transaction, $providerClass->getProviderName());
 
+
         Log::debug(sprintf("[%s]::Submitting pin to continue transaction with UUID %s.", $transaction->provider, $transaction->uuid));
 
         return $providerClass->submitPin($transaction);

@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Traits\HashTrait;
 use App\Traits\MoneyTrait;
 use App\Enums\CurrencyType;
 use App\Models\Transaction;
@@ -12,12 +11,15 @@ use App\Enums\TransactionStatus;
 use App\Utilities\AesEncryption;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Log;
-use App\Http\Requests\ChargeCardRequest;
+use App\Http\Requests\InitiateCardRequest;
 
 class InitiateController extends Controller
 {
-    use MoneyTrait, HashTrait, DcrHelperTrait;
+    use MoneyTrait, DcrHelperTrait;
 
+    /**
+     * @var $providerFactory
+     */
     private $providerFactory;
 
     public function __construct($providerFactory)
@@ -28,11 +30,11 @@ class InitiateController extends Controller
     /**
      * Charge a card 
      * 
-     * @param ChargeCardRequest $request
+     * @param App\Http\Requests\InitiateCardRequest $request
      * 
      * @return Illuminate\Http\JsonResponse
      */
-    public function __invoke(ChargeCardRequest $request): JsonResponse
+    public function __invoke(InitiateCardRequest $request): JsonResponse
     {
         $this->enforceUniqueReference();
 
@@ -55,8 +57,8 @@ class InitiateController extends Controller
     /**
      * Save the transaction information
      * 
-     * @param array $cardInfo | Card Information
-     * @param string $providerName | Provider Name
+     * @param array $cardInfo
+     * @param string $providerName
      * 
      * @return App\Models\Transaction;
      */
@@ -66,13 +68,13 @@ class InitiateController extends Controller
 
         $aes = new AesEncryption();
 
-        $data = [
+        $encryptedData = [
             'pan' => $aes->encrypt(request()->pan),
             'cvv' => $aes->encrypt(request()->cvv)
         ];
 
         return  Transaction::create([
-            'amount'             => $this->toSmallestUnit(CurrencyType::NIGERIA, $request->amount),
+            'amount'             => $this->toBaseUnit(CurrencyType::NIGERIA, $request->amount),
             'reference'          => $ref,
             'merchant_id'        => $request->merchant_id,
             'merchant_reference' => $request->reference,
@@ -89,7 +91,8 @@ class InitiateController extends Controller
             'card_brand'         => $cardInfo['card_brand'],
             'card_type'          => $cardInfo['card_type'],
             'card_country_code'  => $cardInfo['card_country_code'],
-            'local_metadata'     => json_encode($data),
+            'local_metadata'     => json_encode($encryptedData),
+            'device_information' => json_encode($request->device_information),
             'environment'        => currentEnvironment()
         ]);
     }

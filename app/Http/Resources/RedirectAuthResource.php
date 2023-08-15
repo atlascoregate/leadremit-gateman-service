@@ -5,7 +5,7 @@ namespace App\Http\Resources;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
-class Secure3DsResource extends JsonResource
+class RedirectAuthResource extends JsonResource
 {
     /**
      * Transform the resource into an array.
@@ -15,9 +15,9 @@ class Secure3DsResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            'url'   => $this->url,
-            'token' => $this->token,
-            'md'    => $this->md
+            'url'   => $this->url ?? null,
+            'token' => $this->token ?? null,
+            'md'    => $this->md ?? null
         ];
     }
 }

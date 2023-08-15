@@ -20,6 +20,8 @@ class PaystackService
     const SUBMIT_PHONE = '/charge/submit_phone';
 
     const QUERY        = '/api/query/:reference';
+
+    const VERIFY       = '/transaction/verify/:reference';
   
     const REFUND       = '/api/refund';
 
@@ -60,9 +62,15 @@ class PaystackService
         return $this->postRequest(self::SUBMIT_PHONE, $payload);
     }
 
+
     public function query($reference)
     {
         return $this->getRequest(str_replace(':reference', $reference, self::QUERY));
+    }
+
+    public function verify($reference)
+    {
+        return $this->getRequest(str_replace(':reference', $reference, self::VERIFY), true);
     }
 
     public function refund($payload)

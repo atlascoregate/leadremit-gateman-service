@@ -68,6 +68,8 @@ class BaseTest extends TestCase
             "metadata"      => [
                 "hello"     => "world"
             ],
+            "device_information" => [],
+            "currency"      => "NGN" 
         ];
 
         $payload_mappings = [
@@ -83,8 +85,8 @@ class BaseTest extends TestCase
             "pan" => [
                 ["", "The pan field is required."]
             ],
-            "narration" => [
-                ["", "The narration field is required."]
+            "currency" => [
+                ["", "The currency field is required."]
             ],
             "cvv" => [
                 ["", "The cvv field is required."],
@@ -95,7 +97,8 @@ class BaseTest extends TestCase
             ],
             "expiry_year" => [
                 ["", "The expiry year field is required."]
-            ]
+            ],
+         
         ];
 
         foreach ($payload_mappings as $key => $value) {

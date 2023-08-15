@@ -23,7 +23,7 @@ class TransactionResource extends JsonResource
         return [
             'status'          => TransactionStatus::getTextValue($this->status),
             'reference'       => $this->merchant_reference,
-            'amount'          => $this->toBaseUnit(CurrencyType::NIGERIA, $this->amount),
+            'amount'          => $this->amount,
             'channel'         => $this->provider,
             'gateway_message' => $this->gateway_message,
             'expecting'       => $this->expecting,
