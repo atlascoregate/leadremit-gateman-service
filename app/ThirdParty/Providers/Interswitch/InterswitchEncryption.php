@@ -7,9 +7,9 @@ use App\Utilities\Utility;
 
 class InterswitchEncryption
 {
-    protected $modulus;
+    protected string $modulus;
 
-    protected $exponent;
+    protected string $exponent;
 
     public function __construct()
     {

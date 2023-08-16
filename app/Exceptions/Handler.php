@@ -3,7 +3,6 @@
 namespace App\Exceptions;
 
 use Throwable;
-use App\Enums\ErrorCode;
 use Illuminate\Http\Request;
 use App\Traits\HttpResponseTrait;
 use App\Exceptions\CustomException;

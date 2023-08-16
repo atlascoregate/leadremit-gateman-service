@@ -145,7 +145,6 @@ trait DcrHelperTrait
 
         return match($expecting) {
             ExpectingType::SEND_OTP   => ErrorMessage::EXPECTING_OTP,
-            ExpectingType::SEND_PHONE => ErrorMessage::EXPECTING_PHONE,
             ExpectingType::SEND_PIN   => ErrorMessage::EXPECTING_PIN,
             default => ErrorMessage::PROCESSING_ERROR
         };

@@ -39,11 +39,21 @@ class PaystackGateway  extends BaseProvider implements DcrGatewayInterface
         return DcrProvider::PAYSTACK;
     }
 
+    /**
+     * Get transaction reference for paystack
+     * @return string
+     */
     public function makeReference(): string
     {
         return $this->genUniqRef();
     }
 
+    /**
+     * Initiates a new transaction process
+     * 
+     * @param \App\Models\Transaction $transaction
+     * @return \Illuminate\Http\JsonResponse
+     */
     public function initiate(Transaction $transaction): JsonResponse
     {
 
@@ -123,6 +133,12 @@ class PaystackGateway  extends BaseProvider implements DcrGatewayInterface
 
     }
 
+    /**
+     * Submit pin
+     * 
+     * @param \App\Models\Transaction $transaction
+     * @return \Illuminate\Http\JsonResponse
+     */
     public function submitPin(Transaction $transaction): JsonResponse
     {
 
@@ -190,6 +206,13 @@ class PaystackGateway  extends BaseProvider implements DcrGatewayInterface
         return $this->unhandledStatusError($transaction, $submitResp->data->status);
     }
 
+    /**
+     * Submit OTP
+     * 
+     * @param \App\Models\Transaction $transaction
+     * @param string $otp
+     * @return \Illuminate\Http\JsonResponse
+     */
     public function submitOtp(Transaction $transaction, string $otp): JsonResponse
     {
         Log::debug(sprintf("Attempting to submit OTP to continue transaction with UUID %s.", $transaction->uuid));
@@ -239,72 +262,14 @@ class PaystackGateway  extends BaseProvider implements DcrGatewayInterface
         return $this->unhandledStatusError($transaction, $submitResp->data->status);
     }
 
-    public function submitPhone(Transaction $transaction, string $phone): JsonResponse
-    {
-        Log::debug(sprintf("Attempting to submit Phone to continue transaction with UUID %s.", $transaction->uuid));
-
-        $payload = [
-            "reference" => $transaction->reference,
-            "phone"       => $phone,
-        ];
-
-        $submitResp = $this->service->submitPhone($payload);
-
-        $submitResp = json_decode($submitResp->body());
-
-        if (!$submitResp->status) {
-
-            $errorMessage = isset($submitResp->data->message) ? $submitResp->data->message : $submitResp->message;
-
-            Log::debug(sprintf("Transaction with UUID %s charge attempt failed. Reason: \n %s", $transaction->uuid, $errorMessage));
-
-            $transaction->status          = TransactionStatus::FAILED;
-            $transaction->gateway_message = $errorMessage;
-            $transaction->expecting       = null;
-            $transaction->save();
-
-            return $this->ok(ResponseMessage::CHARGE_ATTEMPT, new ChargeResponseResource((object)[
-                'reference' => $transaction->merchant_reference,
-                'status'    => "failed",
-                'message'   => $errorMessage
-            ]));
-        }
-
-        Log::debug(sprintf("Transaction with UUID %s verified Phone successfully", $transaction->uuid));
-
-
-        if ($submitResp->data->status === PaystackConstants::SEND_OTP) {
-
-            Log::debug(sprintf("Transaction with UUID %s requires OTP to proceed.", $transaction->uuid));
-
-            $transaction->expecting  = ExpectingType::SEND_OTP;
-            $transaction->save();
-
-            return $this->ok(ResponseMessage::CHARGE_ATTEMPT, new ChargeResponseResource((object)[
-                'reference' => $transaction->merchant_reference,
-                'status'    => ExpectingType::SEND_OTP,
-                'message'   => "An Otp will be sent to you."
-            ]));
-        }
-
-        if ($submitResp->data->status === PaystackConstants::SUCCESS) {
-
-            Log::debug(sprintf("Transaction with UUID %s is successful.", $transaction->uuid));
-
-            $transaction->status          = TransactionStatus::SUCCESS;
-            $transaction->gateway_message = $submitResp->data->gateway_response;
-            $transaction->expecting       = null;
-            $transaction->save();
-
-            return $this->ok(ResponseMessage::CHARGE_ATTEMPT, new TransactionResource($transaction));
-        }
-
-        return $this->unhandledStatusError($transaction, $submitResp->data->status);
-    }
-
+    /**
+     * Verify redirect auth
+     * 
+     * @param \App\Models\Transaction $transaction
+     * @return \Illuminate\Http\JsonResponse
+     */
     public function redirectAuth(Transaction $transaction): JsonResponse
     {
-
         $verifyResp = $this->service->verify($transaction->reference);
 
         $verifyResp = json_decode($verifyResp->body());
@@ -342,6 +307,12 @@ class PaystackGateway  extends BaseProvider implements DcrGatewayInterface
         return $this->ok(ResponseMessage::CHARGE_ATTEMPT, new TransactionResource($transaction));
     }
 
+    /**
+     * Gets charge payload
+     * 
+     * @param \App\Models\Transaction $transaction
+     * @return array
+     */
     private function getChargePayload(Transaction $transaction): array
     {
         $request        = request();

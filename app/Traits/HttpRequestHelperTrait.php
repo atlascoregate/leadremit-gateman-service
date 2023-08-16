@@ -16,6 +16,7 @@ trait HttpRequestHelperTrait
      * @param string $url
      * @param array $data 
      * @param bool $log | true to log the request data
+     * @throws \App\Exceptions\CustomException
      */
     protected function postRequest($url, array $data, $log = true)
     {
@@ -34,6 +35,13 @@ trait HttpRequestHelperTrait
         }
     }
 
+    /**
+     * Make a get request
+     * 
+     * @param string $url
+     * @param bool $log | true to log the request data
+     * @throws \App\Exceptions\CustomException
+     */
     protected function getRequest($url, $log = false)
     {
         try {

@@ -5,8 +5,10 @@ namespace App\ThirdParty\Providers\Interswitch;
 use App\Utilities\Utility;
 use App\Enums\ErrorMessage;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use App\Traits\HttpRequestHelperTrait;
+use Illuminate\Http\Client\PendingRequest;
 
 class InterswitchService
 {
@@ -20,9 +22,9 @@ class InterswitchService
 
     const AUTHORIZE_TRANSACTION = '/api/v3/purchases/otps/auths';
 
-    private $clientInstance;
+    private PendingRequest $clientInstance;
 
-    private function setInstanceWithAccessToken()
+    private function setInstanceWithAccessToken(): void
     {
         $config = config('dcr.interswitch');
 
@@ -62,21 +64,33 @@ class InterswitchService
             ->baseUrl($base_url);
     }
 
-    public function charge($payload)
+    /**
+     * @param array $payload
+     * @return Illuminate\Http\Client\Response
+     */
+    public function charge($payload): Response
     {
         $this->setInstanceWithAccessToken();
 
         return $this->postRequest(self::CHARGE, $payload);
     }
 
-    public function authorizeTransaction($payload)
+    /**
+     * @param array $payload
+     * @return Illuminate\Http\Client\Response
+     */
+    public function authorizeTransaction($payload): Response
     {
         $this->setInstanceWithAccessToken();
 
         return $this->postRequest(self::AUTHORIZE_TRANSACTION, $payload);
     }
 
-    public function query($reference)
+    /**
+     * @param string $reference
+     * @return Illuminate\Http\Client\Response
+     */
+    public function query($reference): Response
     {
         return $this->getRequest(str_replace(':reference', $reference, self::REQUERY));
     }

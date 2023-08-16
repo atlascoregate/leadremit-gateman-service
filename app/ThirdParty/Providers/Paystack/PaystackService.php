@@ -3,9 +3,10 @@
 namespace App\ThirdParty\Providers\Paystack;
 
 use App\Utilities\Utility;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use App\Traits\HttpRequestHelperTrait;
-
+use Illuminate\Http\Client\PendingRequest;
 
 class PaystackService
 {
@@ -22,10 +23,8 @@ class PaystackService
     const QUERY        = '/api/query/:reference';
 
     const VERIFY       = '/transaction/verify/:reference';
-  
-    const REFUND       = '/api/refund';
 
-    private $clientInstance;
+    private PendingRequest $clientInstance;
 
     public function __construct()
     {
@@ -37,44 +36,65 @@ class PaystackService
             "cache-control" => "no-cache"
         ])->withToken(Utility::throwFalsey($config['api_key']))
             ->baseUrl(Utility::throwFalsey($config['base_url']));
+
     }
 
-    public function charge($payload)
+    /**
+     * @param array $payload
+     * @return Illuminate\Http\Client\Response
+     */
+    public function charge($payload): Response
     {
         return $this->postRequest(self::CHARGE, $payload);
     }
 
-    public function submitPin($payload)
+    /**
+     * @param array $payload
+     * @return Illuminate\Http\Client\Response
+     */
+    public function submitPin($payload): Response
     {
 
         return $this->postRequest(self::SUBMIT_PIN, $payload);
     }
 
-    public function submitOtp($payload)
+    /**
+     * @param array $payload
+     * @return Illuminate\Http\Client\Response
+     */
+    public function submitOtp($payload): Response
     {
 
         return $this->postRequest(self::SUBMIT_OTP, $payload);
     }
 
-    public function submitPhone($payload)
+    /**
+     * @param array $payload
+     * @return Illuminate\Http\Client\Response
+     */
+    public function submitPhone($payload): Response
     {
 
         return $this->postRequest(self::SUBMIT_PHONE, $payload);
     }
 
 
-    public function query($reference)
+    /**
+     * @param string $reference
+     * @return Illuminate\Http\Client\Response
+     */
+    public function query($reference): Response
     {
         return $this->getRequest(str_replace(':reference', $reference, self::QUERY));
     }
 
-    public function verify($reference)
+    /**
+     * @param array $payload
+     * @return Illuminate\Http\Client\Response
+     */
+    public function verify($reference): Response
     {
         return $this->getRequest(str_replace(':reference', $reference, self::VERIFY), true);
     }
 
-    public function refund($payload)
-    {
-        return $this->postRequest(self::REFUND, $payload);
-    }
 }
