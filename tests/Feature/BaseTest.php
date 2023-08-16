@@ -36,6 +36,7 @@ class BaseTest extends TestCase
         $payload = [
             "reference"     => $merchant_reference,
             "amount"        => $amount_base,
+            "currency"      => "NGN",
             "pan"           => "5178681000000002",
             "narration"     => fake()->sentence(),
             "cvv"           => "000",
@@ -44,6 +45,7 @@ class BaseTest extends TestCase
             "metadata"      => [
                 "hello"     => "world"
             ],
+            "device_information" => [],
         ];
 
         $response = $this->postJson('/api/initiate', $payload, $this->headers);

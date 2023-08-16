@@ -23,7 +23,7 @@ class PaystackGateway  extends BaseProvider implements DcrGatewayInterface
 {
     use MoneyTrait, HashTrait, HttpResponseTrait;
 
-    protected $service;
+    protected PaystackService $service;
 
     public function __construct()
     {
@@ -63,7 +63,7 @@ class PaystackGateway  extends BaseProvider implements DcrGatewayInterface
                 'gateway_message' => $responseMessage,
             ]);
 
-            return $this->ok("Charge attempted", new ChargeResponseResource((object)[
+            return $this->ok(ResponseMessage::CHARGE_ATTEMPT, new ChargeResponseResource((object)[
                 'reference' => $transaction->merchant_reference,
                 'status' => "failed"
             ]));
@@ -79,7 +79,7 @@ class PaystackGateway  extends BaseProvider implements DcrGatewayInterface
                 'expecting' => ExpectingType::REDIRECT_AUTH,
             ]);
 
-            return $this->ok("Charge attempted", new ChargeResponseResource((object)[
+            return $this->ok(ResponseMessage::CHARGE_ATTEMPT, new ChargeResponseResource((object)[
                 'reference' => $transaction->merchant_reference,
                 'status' => ExpectingType::REDIRECT_AUTH,
                 'require_auth' => [
@@ -98,7 +98,7 @@ class PaystackGateway  extends BaseProvider implements DcrGatewayInterface
                 'expecting'       => ExpectingType::SEND_PIN,
             ]);
 
-            return $this->ok("Charge attempted", new ChargeResponseResource((object)[
+            return $this->ok(ResponseMessage::CHARGE_ATTEMPT, new ChargeResponseResource((object)[
                 'reference' => $transaction->merchant_reference,
                 'status' => ExpectingType::SEND_PIN
             ]));
@@ -114,7 +114,7 @@ class PaystackGateway  extends BaseProvider implements DcrGatewayInterface
                 'expecting' => null,
             ]);
 
-            return $this->ok("Charge attempted", new TransactionResource($transaction));
+            return $this->ok(ResponseMessage::CHARGE_ATTEMPT, new TransactionResource($transaction));
         }
 
         // Handle unhandled statuses
@@ -147,7 +147,7 @@ class PaystackGateway  extends BaseProvider implements DcrGatewayInterface
                 'expecting'       => null
             ]);
 
-            return $this->ok("Charge attempted", new ChargeResponseResource((object)[
+            return $this->ok(ResponseMessage::CHARGE_ATTEMPT, new ChargeResponseResource((object)[
                 'reference' => $transaction->merchant_reference,
                 'status'    => "failed",
                 'message'   => $responseMessage
@@ -165,7 +165,7 @@ class PaystackGateway  extends BaseProvider implements DcrGatewayInterface
             $transaction->expecting  = ExpectingType::SEND_OTP;
             $transaction->save();
 
-            return $this->ok("Charge attempted", new ChargeResponseResource((object)[
+            return $this->ok(ResponseMessage::CHARGE_ATTEMPT, new ChargeResponseResource((object)[
                 'reference' => $transaction->merchant_reference,
                 'status'    => ExpectingType::SEND_OTP,
                 'message'   => ResponseMessage::SEND_OTP
@@ -184,7 +184,7 @@ class PaystackGateway  extends BaseProvider implements DcrGatewayInterface
                 'expecting' => null
             ]);
 
-            return $this->ok("Charge attempted", new TransactionResource($transaction));
+            return $this->ok(ResponseMessage::CHARGE_ATTEMPT, new TransactionResource($transaction));
         }
 
         return $this->unhandledStatusError($transaction, $submitResp->data->status);
@@ -214,7 +214,7 @@ class PaystackGateway  extends BaseProvider implements DcrGatewayInterface
             $transaction->expecting       = null;
             $transaction->save();
 
-            return $this->ok("Charge attempted", new ChargeResponseResource((object)[
+            return $this->ok(ResponseMessage::CHARGE_ATTEMPT, new ChargeResponseResource((object)[
                 'reference' => $transaction->merchant_reference,
                 'status'    => "failed",
                 'message'   => $errorMessage
@@ -232,7 +232,7 @@ class PaystackGateway  extends BaseProvider implements DcrGatewayInterface
             $transaction->expecting       = null;
             $transaction->save();
 
-            return $this->ok("Charge attempted", new TransactionResource($transaction));
+            return $this->ok(ResponseMessage::CHARGE_ATTEMPT, new TransactionResource($transaction));
         }
 
         // Yup critical error
@@ -263,7 +263,7 @@ class PaystackGateway  extends BaseProvider implements DcrGatewayInterface
             $transaction->expecting       = null;
             $transaction->save();
 
-            return $this->ok("Charge attempted", new ChargeResponseResource((object)[
+            return $this->ok(ResponseMessage::CHARGE_ATTEMPT, new ChargeResponseResource((object)[
                 'reference' => $transaction->merchant_reference,
                 'status'    => "failed",
                 'message'   => $errorMessage
@@ -280,7 +280,7 @@ class PaystackGateway  extends BaseProvider implements DcrGatewayInterface
             $transaction->expecting  = ExpectingType::SEND_OTP;
             $transaction->save();
 
-            return $this->ok("Charge attempted", new ChargeResponseResource((object)[
+            return $this->ok(ResponseMessage::CHARGE_ATTEMPT, new ChargeResponseResource((object)[
                 'reference' => $transaction->merchant_reference,
                 'status'    => ExpectingType::SEND_OTP,
                 'message'   => "An Otp will be sent to you."
@@ -296,7 +296,7 @@ class PaystackGateway  extends BaseProvider implements DcrGatewayInterface
             $transaction->expecting       = null;
             $transaction->save();
 
-            return $this->ok("Charge attempted", new TransactionResource($transaction));
+            return $this->ok(ResponseMessage::CHARGE_ATTEMPT, new TransactionResource($transaction));
         }
 
         return $this->unhandledStatusError($transaction, $submitResp->data->status);
@@ -315,7 +315,7 @@ class PaystackGateway  extends BaseProvider implements DcrGatewayInterface
 
             Log::debug(sprintf("Transaction with UUID %s redirect auth verification failed. Reason: \n %s", $transaction->uuid, $errorMessage));
 
-            return $this->ok("Charge attempted", new ChargeResponseResource((object)[
+            return $this->ok(ResponseMessage::CHARGE_ATTEMPT, new ChargeResponseResource((object)[
                 'reference' => $transaction->merchant_reference,
                 'status'    => "failed",
                 'message'   => $errorMessage
@@ -324,7 +324,7 @@ class PaystackGateway  extends BaseProvider implements DcrGatewayInterface
 
         if ($verifyResp->data->status !== PaystackConstants::SUCCESS) {
 
-            return $this->ok("Charge attempted", new ChargeResponseResource((object)[
+            return $this->ok(ResponseMessage::CHARGE_ATTEMPT, new ChargeResponseResource((object)[
                 'reference' => $transaction->merchant_reference,
                 'status'    => "failed",
                 'message'   => $errorMessage
@@ -339,7 +339,7 @@ class PaystackGateway  extends BaseProvider implements DcrGatewayInterface
         $transaction->local_metadata  = null;
         $transaction->save();
 
-        return $this->ok("Charge attempted", new TransactionResource($transaction));
+        return $this->ok(ResponseMessage::CHARGE_ATTEMPT, new TransactionResource($transaction));
     }
 
     private function getChargePayload(Transaction $transaction): array

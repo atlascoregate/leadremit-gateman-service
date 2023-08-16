@@ -24,7 +24,7 @@ class InterswitchGateway extends BaseProvider implements DcrGatewayInterface
 {
     use MoneyTrait, HashTrait, HttpResponseTrait;
 
-    protected $service;
+    protected InterswitchService $service;
 
     public function __construct()
     {
@@ -40,195 +40,281 @@ class InterswitchGateway extends BaseProvider implements DcrGatewayInterface
         return DcrProvider::INTERSWITCH;
     }
 
+    /**
+     * Generates reference specific to provider
+     * @return string
+     */
     public function makeReference(): string
     {
         return $this->genUniqRef();
     }
 
+    /**
+     * Initiates transaction with provider
+     * @param \App\Models\Transaction $transaction
+     * @return \Illuminate\Http\JsonResponse
+     */
     public function initiate(Transaction $transaction): JsonResponse
     {
         // attempt to charge card 
         $chargeResp = $this->service->charge($this->getChargePayload($transaction));
 
+        // Pin is required
         if ($chargeResp->status() === 400) {
 
-            $data = $chargeResp->json();
+            $errorData = $chargeResp->json('errors');
 
-            if (isset($data['errors']) && count($data['errors']) > 0) {
-
-                if ($data['errors'][0]["code"] === "10400" && stripos($data['errors'][0]["message"], 'correct') === 0) {
-
-                    $transaction->status     = TransactionStatus::PROCESSING;
-                    $transaction->expecting  = ExpectingType::SEND_PIN;
-                    $transaction->save();
-
-                    return $this->ok("Charge attempted", new ChargeResponseResource((object)[
-                        'reference' => $transaction->merchant_reference,
-                        'status'    => ExpectingType::SEND_PIN,
-                        'message'   => "Successful"
-                    ]));
-                }
+            if (isset($errorData[0]["code"]) && $errorData[0]["code"] === InterswitchConstants::REQUIRE_PIN_ERROR_CODE) {
+                return $this->transactionRequiresPin($transaction);
             }
+
+            Log::debug(sprintf("[%s]::Transaction with UUID %s did not handle 400 error as expected for pin requirement.", $transaction->provider, $transaction->uuid));
+
+            return $this->transactionHasFailed($transaction, $chargeResp);
         }
 
+
+        // Response code is non 2xx
         if (!$this->isOkHttpCode($chargeResp->status())) {
 
-            Log::debug(sprintf("[%s]::Transaction with UUID %s charge attempt failed. Response: \n %s", $transaction->provider, $transaction->uuid, json_encode($chargeResp)));
-
-            $transaction->local_metadata  = null;
-            $transaction->status          = TransactionStatus::FAILED;
-            $transaction->expecting       = null;
-            $transaction->gateway_message = $this->extractInterswitchErrorMessage($chargeResp);
-            $transaction->save();
-
-            return $this->nokTransaction("Charge attempted", new ChargeResponseResource((object)[
-                'reference' => $transaction->merchant_reference,
-                'status'    => "failed",
-                'message'   => ErrorMessage::PROCESSING_ERROR
-            ]));
+            return $this->transactionHasFailed($transaction, $chargeResp);
         }
 
         $chargeResp = json_decode($chargeResp->body());
 
+        // Transacton requires 3DS 
         if ($chargeResp->responseCode === InterswitchConstants::SECURE_3DS) {
 
             return $this->transactionRequires3ds($transaction, $chargeResp);
         }
 
 
+        // Transaction is successful
         if ($chargeResp->responseCode === InterswitchConstants::SUCCESS) {
 
-
-            Log::debug(sprintf("[%s]::Transaction with UUID %s is successful.", $transaction->provider, $transaction->uuid));
-
-            $transaction->local_metadata  = null;
-            $transaction->status          = TransactionStatus::SUCCESS;
-            $transaction->gateway_message = $chargeResp->message;
-            $transaction->expecting       = null;
-            $transaction->save();
-
-            return $this->ok("Charge attempted", new TransactionResource($transaction));
-
-
+            return $this->transactionIsSuccessful($transaction, $chargeResp);
         }
-
-    
-
-
-
     }
 
 
+    /**
+     * Submits pin to provider
+     * @param \App\Models\Transaction $transaction
+     * @return \Illuminate\Http\JsonResponse
+     */
     public function submitPin(Transaction $transaction): JsonResponse
     {
 
         $chargeResp = $this->service->charge($this->getChargePayload($transaction));
 
+        // Bad status code
         if (!$this->isOkHttpCode($chargeResp->status())) {
 
             Log::debug(sprintf("[%s]::Transaction with UUID %s charge attempt failed. Response: \n %s", $transaction->provider, $transaction->uuid, json_encode($chargeResp)));
 
-            $transaction->local_metadata  = null;
-            $transaction->status          = TransactionStatus::FAILED;
-            $transaction->expecting       = null;
-            $transaction->gateway_message = $this->extractInterswitchErrorMessage($chargeResp);
-            $transaction->save();
+            $transaction->update([
+                'local_metadata'  => null,
+                'status'          => TransactionStatus::FAILED,
+                'expecting'       => null,
+                'gateway_message' => $this->extractInterswitchErrorMessage($chargeResp)
+            ]);
 
-            return $this->nokTransaction("Charge attempted", new ChargeResponseResource((object)[
+            return $this->ok(ResponseMessage::CHARGE_ATTEMPT, new ChargeResponseResource((object)[
                 'reference' => $transaction->merchant_reference,
-                'status'    => "failed",
-                'message'   => ErrorMessage::PROCESSING_ERROR
+                'status'    => "failed"
             ]));
         }
 
         $chargeResp = json_decode($chargeResp->body());
 
+        // Transaction requires OTP
         if ($chargeResp->responseCode === InterswitchConstants::SEND_OTP) {
 
-            Log::debug(sprintf("[%s]::Transaction with UUID %s requires OTP to proceed.", $transaction->provider, $transaction->uuid));
-
-            $transaction->expecting      = ExpectingType::SEND_OTP;
-            $transaction->identifier_ref = $chargeResp->paymentId;
-            $transaction->save();
-
-            return $this->ok("Charge attempted", new ChargeResponseResource((object)[
-                'reference' => $transaction->merchant_reference,
-                'status'    => ExpectingType::SEND_OTP,
-                'message'   => ResponseMessage::SEND_OTP
-            ]));
+            return $this->transactionRequiresOtp($transaction, $chargeResp);
         }
 
+        // Transaction requires 3DS
         if ($chargeResp->responseCode === InterswitchConstants::SECURE_3DS) {
 
             return $this->transactionRequires3ds($transaction, $chargeResp);
-
         }
 
+        // Transaction is Successful
+        if ($chargeResp->responseCode === InterswitchConstants::SUCCESS) {
+
+            return $this->transactionIsSuccessful($transaction, $chargeResp);
+        }
 
         return $this->unhandledStatusError($transaction, $chargeResp->responseCode);
     }
 
+    /**
+     * Submits OTP to provider
+     * @param \App\Models\Transaction $transaction
+     * @param string $otp
+     * @return \Illuminate\Http\JsonResponse
+     */
     public function submitOtp(Transaction $transaction, string $otp): JsonResponse
     {
 
-        $submitOtpResp = $this->service->submitOtp($this->getSubmitOtpPayload($transaction));
+        $submitOtpResp = $this->service->authorizeTransaction($this->getSubmitOtpPayload($transaction, $otp));
 
+        // Http request returns non 2xx response
         if (!$this->isOkHttpCode($submitOtpResp->status())) {
 
-            $transaction->local_metadata  = null;
-            $transaction->status          = TransactionStatus::FAILED;
-            $transaction->expecting       = null;
-            $transaction->gateway_message = $this->extractInterswitchErrorMessage($submitOtpResp);
-            $transaction->save();
-
-            return $this->nokTransaction("Charge attempted", new ChargeResponseResource((object)[
-                'reference' => $transaction->merchant_reference,
-                'status'    => "failed",
-                'message'   => ErrorMessage::PROCESSING_ERROR
-            ]));
+            return $this->transactionHasFailed($transaction, $submitOtpResp);
         }
 
         $submitOtpResp = json_decode($submitOtpResp->body());
 
-        if ($submitOtpResp->responseCode !== InterswitchConstants::SUCCESS) {
+        // Transaction is successful
+        if ($submitOtpResp->responseCode === InterswitchConstants::SUCCESS) {
 
-            $transaction->local_metadata  = null;
-            $transaction->status          = TransactionStatus::FAILED;
-            $transaction->expecting       = null;
-            $transaction->gateway_message = $this->extractInterswitchErrorMessage($submitOtpResp);
-            $transaction->save();
-
-            return $this->nokTransaction("Charge attempted", new ChargeResponseResource((object)[
-                'reference' => $transaction->merchant_reference,
-                'status'    => "failed",
-                'message'   => ErrorMessage::PROCESSING_ERROR
-            ]));
+            return $this->transactionIsSuccessful($transaction, $submitOtpResp);
         }
 
-
-        Log::debug(sprintf("[%s]::Transaction with UUID %s is successful.", $transaction->provider, $transaction->uuid));
-
-        $transaction->local_metadata  = null;
-        $transaction->status          = TransactionStatus::SUCCESS;
-        $transaction->gateway_message = $submitOtpResp->message;
-        $transaction->expecting       = null;
-        $transaction->save();
-
-        return $this->ok("Charge attempted", new TransactionResource($transaction));
+        return $this->unhandledStatusError($transaction, $submitOtpResp->responseCode);
     }
 
-    private function transactionRequires3ds(Transaction $transaction, $httpResp) {
+
+    /**
+     * Verifies 3DS transaction
+     * @param \App\Models\Transaction $transaction
+     * 
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function redirectAuth(Transaction $transaction): JsonResponse
+    {
+        $payload = $this->getRedirectAuthVerificationPayload($transaction);
+
+        $verifyResp = $this->service->authorizeTransaction($payload);
+
+        // Bad Code
+        if (!$this->isOkHttpCode($verifyResp->status())) {
+            
+            return $this->transactionHasFailed($transaction, $verifyResp);
+
+        }
+
+        $verifyResp = json_decode($verifyResp->body());
+
+        // Transaction is successful
+        if (isset($verifyResp->transactionIdentifier) && isset($verifyResp->amount)) {
+            
+            return $this->transactionIsSuccessful($transaction, $verifyResp);
+        }
+
+        Log::error(sprintf("[%s]::Transaction %s contains unactionable response ",$transaction->provider, $transaction->uuid));
+
+        return $this->transactionHasFailed($transaction, $verifyResp);
+    }
+
+
+    /**
+     * @param \App\Models\Transaction $transaction
+     * @return \Illuminate\Http\JsonResponse
+     */
+    private function transactionRequiresPin(Transaction $transaction): JsonResponse
+    {
+
+        $transaction->update([
+            "status"     => TransactionStatus::PROCESSING,
+            "expecting"  => ExpectingType::SEND_PIN
+        ]);
+
+        return $this->ok(ResponseMessage::CHARGE_ATTEMPT, new ChargeResponseResource((object)[
+            'reference' => $transaction->merchant_reference,
+            'status'    => ExpectingType::SEND_PIN
+        ]));
+    }
+
+    /**
+     * @param \App\Models\Transaction $transaction
+     * @param object $httpResp
+     * @return \Illuminate\Http\JsonResponse
+     */
+    private function transactionRequiresOtp(Transaction $transaction, object $httpResp): JsonResponse
+    {
+        Log::debug(sprintf("[%s]::Transaction with UUID %s requires OTP to proceed.", $transaction->provider, $transaction->uuid));
+
+        $transaction->update([
+            "expecting"      => ExpectingType::SEND_OTP,
+            "identifier_ref" => $httpResp->paymentId
+        ]);
+
+        return $this->ok(ResponseMessage::CHARGE_ATTEMPT, new ChargeResponseResource((object)[
+            'reference' => $transaction->merchant_reference,
+            'status'    => ExpectingType::SEND_OTP
+        ]));
+    }
+
+    /**
+     * @param \App\Models\Transaction $transaction
+     * @param object $httpResp
+     * @return \Illuminate\Http\JsonResponse
+     */
+    private function transactionIsSuccessful(Transaction $transaction, object $httpResp): JsonResponse
+    {
+        Log::debug(sprintf("[%s]::Transaction with UUID %s is successful.", $transaction->provider, $transaction->uuid));
+
+        $transaction->update([
+            "local_metadata"  => null,
+            "status"          => TransactionStatus::SUCCESS,
+            "gateway_message" => $httpResp->message ?? null,
+            "expecting"       => null
+        ]);
+
+        return $this->ok(ResponseMessage::CHARGE_ATTEMPT, new TransactionResource($transaction));
+    }
+
+    /**
+     * @param \App\Models\Transaction $transaction
+     * @param object $httpResp
+     * @return \Illuminate\Http\JsonResponse
+     */
+    private function transactionHasFailed(Transaction $transaction, object $httpResp): JsonResponse
+    {
+        Log::debug(sprintf("[%s]::Transaction with UUID %s has failed.", $transaction->provider, $transaction->uuid));
+
+        $transaction->update([
+            "local_metadata"  => null,
+            "status"          => TransactionStatus::FAILED,
+            "expecting"       => null,
+            "gateway_message" => $this->extractInterswitchErrorMessage($httpResp)
+        ]);
+
+        return $this->ok(ResponseMessage::CHARGE_ATTEMPT, new ChargeResponseResource((object)[
+            'reference' => $transaction->merchant_reference,
+            'status'    => "failed"
+        ]));
+    }
+
+    /**
+     * @param \App\Models\Transaction $transaction
+     * @param object $httpResp
+     * @return \Illuminate\Http\JsonResponse
+     */
+    private function transactionRequires3ds(Transaction $transaction, $httpResp): JsonResponse
+    {
 
         Log::debug(sprintf("[%s]::Transaction with UUID %s requires redirect Auth to proceed.", $transaction->provider, $transaction->uuid));
 
+        $newLocalMetaData = [
+            "paymentId"     => $httpResp->paymentId,
+            "transactionId" => $httpResp->transactionId,
+            "eciFlag"       => $httpResp->eciFlag
+        ];
+
         $transaction->update([
-            'status' => TransactionStatus::PROCESSING,
-            'identifier_ref' => $httpResp->paymentId
+            'status'         => TransactionStatus::PROCESSING,
+            'expecting'      => ExpectingType::REDIRECT_AUTH,
+            'local_metadata' => json_encode($newLocalMetaData)
         ]);
 
-        return $this->ok("Charge attempted", new ChargeResponseResource((object)[
+        return $this->ok(ResponseMessage::CHARGE_ATTEMPT, new ChargeResponseResource((object)[
             'reference' => $transaction->merchant_reference,
-            'status' => ExpectingType::REDIRECT_AUTH,
+            'status'    => ExpectingType::REDIRECT_AUTH,
+            'message'   => ResponseMessage::SECURE_3DS,
             'require_auth' => [
                 "url"   => $httpResp->ACSUrl,
                 "token" => $httpResp->jwt,
@@ -237,7 +323,10 @@ class InterswitchGateway extends BaseProvider implements DcrGatewayInterface
         ]));
     }
 
-
+    /**
+     * @param \App\Models\Transaction $transaction
+     * @return array
+     */
     private function getChargePayload(Transaction $transaction): array
     {
         $sarepayEmail = config("gateman.payment_email");
@@ -251,7 +340,35 @@ class InterswitchGateway extends BaseProvider implements DcrGatewayInterface
         ];
     }
 
-    private function getSubmitOtpPayload(Transaction $transaction): array
+    /**
+     * @param \App\Models\Transaction $transaction
+     * @return array
+     */
+    private function getRedirectAuthVerificationPayload(Transaction $transaction): array
+    {
+
+        $localMetaData = json_decode($transaction->local_metadata);
+
+        if (!isset($localMetaData->paymentId) || !isset($localMetaData->transactionId) || !isset($localMetaData->eciFlag)) {
+
+            Log::error(sprintf("[%s]::Missing 3DS parameter.", $transaction->provider));
+
+            __error(ErrorMessage::PROCESSING_ERROR, 500);
+        }
+
+        return [
+            "paymentId"     => $localMetaData->paymentId,
+            "transactionId" => $localMetaData->transactionId,
+            "eciFlag"       => $localMetaData->eciFlag
+        ];
+    }
+
+    /**
+     * @param \App\Models\Transaction $transaction
+     * @param string $otp
+     * @return array
+     */
+    private function getSubmitOtpPayload(Transaction $transaction, string $otp): array
     {
         if (!$transaction->identifier_ref) {
             Log::error(sprintf("[%s]::Missing transaction identifier reference: %s", $transaction->provider, $transaction->uuid));
@@ -260,12 +377,16 @@ class InterswitchGateway extends BaseProvider implements DcrGatewayInterface
         }
 
         return [
-            "otp"       => request()->otp,
+            "otp"       => $otp,
             "paymentId" => $transaction->identifier_ref
         ];
     }
 
 
+    /**
+     * @param \App\Models\Transaction $transaction
+     * @return string
+     */
     private function generateAuthData(Transaction $transaction): string
     {
 
@@ -287,15 +408,24 @@ class InterswitchGateway extends BaseProvider implements DcrGatewayInterface
         return (new InterswitchEncryption())->encrypt($pan, $expiryDate, $cvv, $pin);
     }
 
+    /**
+     * @param \App\Models\Transaction $transaction
+     * @return string
+     */
     private function craftExpiryDate(Transaction $transaction): string
     {
         return sprintf("%s%s", $transaction->expiry_year,  $transaction->expiry_month);
     }
 
-    private function extractInterswitchErrorMessage(string $httpResponse)
+
+    /**
+     * @param \App\Models\Transaction $transaction
+     * @return string
+     */
+    private function extractInterswitchErrorMessage(object $httpResponse)
     {
 
-        $data = json_decode($httpResponse, true);
+        $data = $httpResponse->json();
 
         if (isset($data['message'])) {
             return $data['message'];

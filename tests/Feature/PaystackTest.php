@@ -64,7 +64,7 @@ class PaystackTest extends TestCase
             'neutrinoapi.net/bin-lookup' => Http::response($this->resolved_card, 200, []),
             'api.paystack.co/charge' => Http::response([
                 "status" => true,
-                "message" => "Charge attempted",
+                "message" => "Charge Attempted",
                 "data" => [
                     "status" => "success",
                     "reference" => $merchant_reference,
@@ -82,7 +82,7 @@ class PaystackTest extends TestCase
         $response->assertStatus(200)
             ->assertJson([
                 "status" => true,
-                "message" => "Charge attempted",
+                "message" => "Charge Attempted",
                 "data" => [
                     "status" => "success",
                     "reference" => strval($merchant_reference),
@@ -130,7 +130,7 @@ class PaystackTest extends TestCase
             'neutrinoapi.net/bin-lookup' => Http::response($this->resolved_card, 200, []),
             'api.paystack.co/charge' => Http::response([
                 "status" => false,
-                "message" => "Charge attempted",
+                "message" => "Charge Attempted",
                 "data" => [
                     "status" => "failed",
                     "reference" => $merchant_reference,
@@ -146,7 +146,7 @@ class PaystackTest extends TestCase
         $response->assertStatus(200)
             ->assertJson([
                 "status" => true,
-                "message" => "Charge attempted",
+                "message" => "Charge Attempted",
                 "data" => [
                     "status" => "failed",
                     "reference" => $merchant_reference
@@ -173,7 +173,7 @@ class PaystackTest extends TestCase
             'neutrinoapi.net/bin-lookup' => Http::response($this->resolved_card, 200, []),
             'api.paystack.co/charge' => Http::response([
                 "status" => true,
-                "message" => "Charge attempted",
+                "message" => "Charge Attempted",
                 "data" => [
                     "status" => "open_url",
                     "url" => $url,
@@ -189,7 +189,7 @@ class PaystackTest extends TestCase
         $response->assertStatus(200)
             ->assertJson([
                 "status" => true,
-                "message" => "Charge attempted",
+                "message" => "Charge Attempted",
                 "data" => [
                     "status" => "redirect_auth",
                     "reference" => $merchant_reference,
@@ -218,7 +218,7 @@ class PaystackTest extends TestCase
             'neutrinoapi.net/bin-lookup' => Http::response($this->resolved_card, 200, []),
             'api.paystack.co/charge' => Http::response([
                 "status" => true,
-                "message" => "Charge attempted",
+                "message" => "Charge Attempted",
                 "data" => [
                     "status" => "send_pin",
                     "reference" => $merchant_reference,
@@ -235,7 +235,7 @@ class PaystackTest extends TestCase
         $response->assertStatus(200)
             ->assertJson([
                 "status" => true,
-                "message" => "Charge attempted",
+                "message" => "Charge Attempted",
                 "data" => [
                     "status" => "send_pin",
                     "reference" => $merchant_reference,
@@ -245,7 +245,7 @@ class PaystackTest extends TestCase
         $transaction = Transaction::getMerchantTransaction($this->merchant->id, $merchant_reference);
 
         $this->assertEquals(TransactionStatus::PROCESSING, $transaction->status);
-        $this->assertEquals("Charge attempted", $transaction->gateway_message);
+        $this->assertEquals("Charge Attempted", $transaction->gateway_message);
         $this->assertEquals("send_pin", $transaction->expecting);
     }
 
@@ -275,7 +275,7 @@ class PaystackTest extends TestCase
             'neutrinoapi.net/bin-lookup' => Http::response($this->resolved_card, 200, []),
             'api.paystack.co/charge/submit_pin' => Http::response([
                 "status" => true,
-                "message" => "Charge attempted",
+                "message" => "Charge Attempted",
                 "data" => [
                     "status" => "success",
                     "reference" => $reference,
@@ -297,7 +297,7 @@ class PaystackTest extends TestCase
         $response->assertStatus(200)
             ->assertJson([
                 "status" => true,
-                "message" => "Charge attempted",
+                "message" => "Charge Attempted",
                 "data" => [
                     "status" => "success",
                     "reference" => $merchant_reference,
@@ -358,7 +358,7 @@ class PaystackTest extends TestCase
             'neutrinoapi.net/bin-lookup' => Http::response($this->resolved_card, 200, []),
             'api.paystack.co/charge/submit_pin' => Http::response([
                 "status" => true,
-                "message" => "Charge attempted",
+                "message" => "Charge Attempted",
                 "data" => [
                     "reference" => "0t4gwo2ft6q0n9h",
                     "status" => "send_otp",
@@ -378,7 +378,7 @@ class PaystackTest extends TestCase
         $response->assertStatus(200)
             ->assertJson([
                 "status" => true,
-                "message" => "Charge attempted",
+                "message" => "Charge Attempted",
                 "data" => [
                     "status" => ExpectingType::SEND_OTP,
                     "reference" => $merchant_reference,
@@ -418,7 +418,7 @@ class PaystackTest extends TestCase
             'neutrinoapi.net/bin-lookup' => Http::response($this->resolved_card, 200, []),
             'api.paystack.co/charge/submit_otp' => Http::response([
                 "status" => true,
-                "message" => "Charge attempted",
+                "message" => "Charge Attempted",
                 "data" => [
                     "status" => "success",
                     "reference" => $reference,
@@ -440,7 +440,7 @@ class PaystackTest extends TestCase
         $response->assertStatus(200)
             ->assertJson([
                 "status" => true,
-                "message" => "Charge attempted",
+                "message" => "Charge Attempted",
                 "data" => [
                     "status" => "success",
                     "reference" => $merchant_reference,
@@ -505,7 +505,7 @@ class PaystackTest extends TestCase
             'neutrinoapi.net/bin-lookup' => Http::response($this->resolved_card, 200, []),
             'api.paystack.co/transaction/verify/helloreference' => Http::response([
                 "status" => true,
-                "message" => "Charge attempted",
+                "message" => "Charge Attempted",
                 "data" => [
                     "status"    => "success",
                     "reference" => $reference,
@@ -525,7 +525,7 @@ class PaystackTest extends TestCase
         $response->assertStatus(200)
             ->assertJson([
                 "status" => true,
-                "message" => "Charge attempted",
+                "message" => "Charge Attempted",
                 "data" => [
                     "status" => "success",
                     "reference" => $merchant_reference,
@@ -589,7 +589,7 @@ class PaystackTest extends TestCase
             'neutrinoapi.net/bin-lookup' => Http::response($this->resolved_card, 200, []),
             'api.paystack.co/transaction/verify/helloreference' => Http::response([
                 "status" => false,
-                "message" => "Charge attempted"
+                "message" => "Charge Attempted"
             ], 200, [])
         ]);
 
@@ -602,7 +602,7 @@ class PaystackTest extends TestCase
         $response->assertStatus(200)
             ->assertJson([
                 "status" => true,
-                "message" => "Charge attempted",
+                "message" => "Charge Attempted",
                 "data" => [
                     "status" => "failed",
                     "reference" => $merchant_reference,

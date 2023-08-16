@@ -40,7 +40,7 @@ class RedirectAuthController extends Controller
 
         Log::debug(sprintf("[%s]::Confirming redirect auth continue transaction with UUID %s.", $transaction->provider, $transaction->uuid));
 
-        return $providerClass->redirectAuth($transaction, $request->otp);
+        return $providerClass->redirectAuth($transaction);
     }
 
     public function ensureExpectingRequireAuth(Transaction $transaction)

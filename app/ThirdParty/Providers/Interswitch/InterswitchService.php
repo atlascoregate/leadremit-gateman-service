@@ -14,15 +14,12 @@ class InterswitchService
 
     const OAUTH_TOKEN = "/passport/oauth/token";
 
-    const CHARGE       = '/api/v3/purchases';
+    const CHARGE = '/api/v3/purchases';
 
-    const REQUERY      = '/collections/api/v1/gettransaction.json?merchantCode=%s&transactionReference=%s&amount=%s /';
+    const REQUERY = '/collections/api/v1/gettransaction.json?merchantCode=%s&transactionReference=%s&amount=%s /';
 
-    const SUBMIT_OTP   = '/api/v3/purchases/otps/auths';
+    const AUTHORIZE_TRANSACTION = '/api/v3/purchases/otps/auths';
 
-    /**
-     *@var Illuminate\Support\Facades\Http $clientInstance
-     */
     private $clientInstance;
 
     private function setInstanceWithAccessToken()
@@ -72,20 +69,15 @@ class InterswitchService
         return $this->postRequest(self::CHARGE, $payload);
     }
 
-    public function submitOtp($payload)
+    public function authorizeTransaction($payload)
     {
         $this->setInstanceWithAccessToken();
 
-        return $this->postRequest(self::SUBMIT_OTP, $payload);
+        return $this->postRequest(self::AUTHORIZE_TRANSACTION, $payload);
     }
 
     public function query($reference)
     {
         return $this->getRequest(str_replace(':reference', $reference, self::REQUERY));
     }
-
-    // public function refund($payload)
-    // {
-    //     return $this->postRequest(self::REFUND, $payload);
-    // }
 }

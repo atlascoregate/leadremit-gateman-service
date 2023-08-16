@@ -1,9 +1,6 @@
 <?php
 namespace App\ThirdParty\Providers;
 
-use App\Enums\ErrorMessage;
-use App\Models\Transaction;
-use App\Utilities\AesEncryption;
 use App\Traits\HttpResponseTrait;
 use Illuminate\Support\Facades\Log;
 use App\Http\Resources\ChargeResponseResource;
@@ -19,8 +16,7 @@ class BaseProvider {
 
         return $this->ok("Charge attempted", new ChargeResponseResource((object)[
             'reference' => $transaction->merchant_reference,
-            'status'    => "failed",
-            'message'   => ErrorMessage::PROCESSING_ERROR
+            'status'    => "failed"
         ]));
     }
 
