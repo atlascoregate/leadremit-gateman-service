@@ -6,6 +6,7 @@ use App\Models\Transaction;
 use App\Enums\ExpectingType;
 use App\Traits\DcrHelperTrait;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Log;
 use App\Http\Requests\SubmitPinRequest;
 
 class SubmitPinController extends Controller
@@ -31,17 +32,26 @@ class SubmitPinController extends Controller
         $transaction = Transaction::getMerchantTransaction($request->merchant_id, $request->reference);
 
         $this->ensureTransactionProcessing($transaction);
-        
+
         $this->ensureExpectingPin($transaction);
 
         $providerClass = $this->providerFactory->resolveFromProvider($transaction->provider);
 
-        return $providerClass->submitPin($transaction, $request->pin);
+        $this->validateTransactionHandler($transaction, $providerClass->getProviderName());
+
+
+        Log::debug(sprintf("[%s]::Submitting pin to continue transaction with UUID %s.", $transaction->provider, $transaction->uuid));
+
+        return $providerClass->submitPin($transaction);
     }
 
 
     public function ensureExpectingPin(Transaction $transaction)
     {
-        $transaction->expecting !== ExpectingType::SEND_PIN && __error($this->expectingResponse($transaction->expecting), 400);
+        if (is_null($transaction->expecting) || ($transaction->expecting !== ExpectingType::SEND_PIN)) {
+
+            __error($this->expectingResponse($transaction->expecting), 400);
+        }
+        
     }
 }

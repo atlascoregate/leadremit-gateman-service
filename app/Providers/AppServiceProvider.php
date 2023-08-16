@@ -4,10 +4,11 @@ namespace App\Providers;
 
 use App\Factory\ProviderFactory;
 use Illuminate\Support\ServiceProvider;
-use App\Http\Controllers\ChargeController;
+use App\Http\Controllers\InitiateController;
 use App\Http\Controllers\SubmitOtpController;
 use App\Http\Controllers\SubmitPinController;
 use App\Http\Controllers\SubmitPhoneController;
+use App\Http\Controllers\RedirectAuthController;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -16,8 +17,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        $this->app->singleton(ChargeController::class, function ($app) {
-            return new ChargeController(new ProviderFactory);
+        $this->app->singleton(InitiateController::class, function ($app) {
+            return new InitiateController(new ProviderFactory);
         });
 
         $this->app->singleton(SubmitOtpController::class, function ($app) {
@@ -30,6 +31,10 @@ class AppServiceProvider extends ServiceProvider
 
         $this->app->singleton(SubmitPhoneController::class, function ($app) {
             return new SubmitPhoneController(new ProviderFactory);
+        });
+
+        $this->app->singleton(RedirectAuthController::class, function ($app) {
+            return new RedirectAuthController(new ProviderFactory);
         });
     }
 

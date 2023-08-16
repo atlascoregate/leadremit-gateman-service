@@ -3,7 +3,6 @@
 namespace App\Traits;
 
 use App\Events\RpcCall;
-use App\Enums\ErrorCode;
 use App\Enums\ErrorMessage;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Http\Client\ConnectionException;
@@ -17,6 +16,7 @@ trait HttpRequestHelperTrait
      * @param string $url
      * @param array $data 
      * @param bool $log | true to log the request data
+     * @throws \App\Exceptions\CustomException
      */
     protected function postRequest($url, array $data, $log = true)
     {
@@ -24,7 +24,7 @@ trait HttpRequestHelperTrait
 
             $response = $this->clientInstance->post($url, $data);
 
-            $log && event(new RpcCall(get_class($this), $url, 'POST', $response->json(), $data));
+            $log && event(new RpcCall(get_class($this), $url, 'POST', $response->json(), $response->status(), $data));
 
             return $response;
         } catch (ConnectionException $th) {
@@ -35,12 +35,29 @@ trait HttpRequestHelperTrait
         }
     }
 
+    /**
+     * Make a get request
+     * 
+     * @param string $url
+     * @param bool $log | true to log the request data
+     * @throws \App\Exceptions\CustomException
+     */
     protected function getRequest($url, $log = false)
     {
-        $response = $this->clientInstance->post($url);
+        try {
 
-        $log && event(new RpcCall(get_class($this), $url, 'GET', $response->json(), []));
+            $response = $this->clientInstance->get($url);
 
-        return json_decode($response->body());
+            $log && event(new RpcCall(get_class($this), $url, 'GET', $response->json(), $response->status(), []));
+
+            return $response;
+            
+        } catch (ConnectionException $th) {
+
+            Log::error(sprintf("Unable to establish connection with %s", get_class($this)));
+
+            __error(ErrorMessage::PROCESSING_ERROR, 500);
+        }
+
     }
 }

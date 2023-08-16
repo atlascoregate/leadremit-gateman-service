@@ -25,7 +25,7 @@ class TransactionFactory extends Factory
             'parent_id'                 => null,
             'reference'                 => md5(uniqid() . time()),
             'merchant_reference'        => md5(uniqid() . time()),
-            'identifier_ref'            => md5(uniqid() . time()),
+            'identifier_ref'            => null,
             'status'                    => TransactionStatus::INITIATED,
             'type'                      => TransactionType::COLLECTION,
             'amount'                    => fake()->numberBetween(100000, 1000000),

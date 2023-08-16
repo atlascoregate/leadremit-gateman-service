@@ -6,6 +6,7 @@ use App\Models\Transaction;
 use App\Enums\ExpectingType;
 use App\Traits\DcrHelperTrait;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Log;
 use App\Http\Requests\SubmitOtpRequest;
 
 class SubmitOtpController extends Controller
@@ -35,6 +36,8 @@ class SubmitOtpController extends Controller
         $this->ensureExpectingOtp($transaction);
 
         $providerClass = $this->providerFactory->resolveFromProvider($transaction->provider);
+
+        Log::debug(sprintf("[%s]::Submitting OTP to continue transaction with UUID %s.", $transaction->provider, $transaction->uuid));
 
         return $providerClass->submitOtp($transaction, $request->otp);
     }

@@ -28,7 +28,8 @@
     },
     "autoload": {
         "files": [
-            "app/Utilities/Universal.php"
+            "app/Utilities/Universal.php",
+            "app/ThirdParty/Providers/Interswitch/AuthData/index.php"
         ],
         "psr-4": {
             "App\\": "app/",

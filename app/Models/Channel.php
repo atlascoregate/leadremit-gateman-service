@@ -2,18 +2,18 @@
 
 namespace App\Models;
 
-use App\Enums\ErrorCode;
 use App\Enums\ChannelStatus;
 use App\Enums\ErrorMessage;
 use Exception;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Log;
 
 class Channel extends Model
 {
     use HasFactory;
+
+    protected $guarded = [];
 
     /**
      * returns true if the channel name is active -  false if it's inactive or not found
@@ -37,7 +37,7 @@ class Channel extends Model
         return $defaultProvider ? $defaultProvider : self::noDefaultProvider(); 
     }
 
-    private function noDefaultProvider() {
+    private static function noDefaultProvider() {
         
         Log::error("No default provider set to handle transactions");
 

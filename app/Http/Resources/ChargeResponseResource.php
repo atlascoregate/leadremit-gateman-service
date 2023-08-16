@@ -14,10 +14,13 @@ class ChargeResponseResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
+        $redirect_auth = $this->require_auth ?? [];
+
         return [
             'status'      => $this->status,
             'reference'   => $this->reference,
-            'message'     => $this->message,
+            // 'message'     => $this->message,
+            $this->mergeWhen(!empty($redirect_auth), ["redirect_auth_data" => new RedirectAuthResource((object) $redirect_auth)]),
             'environment' => currentEnvironment(),
 
         ];

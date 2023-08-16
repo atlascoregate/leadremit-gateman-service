@@ -27,6 +27,7 @@ class RpcCall
         public string $endpoint,
         public string $method,
         public $response,
+        public $statusCode,
         public $request
     ) {
     }

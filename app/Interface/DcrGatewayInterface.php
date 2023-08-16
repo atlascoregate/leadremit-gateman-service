@@ -10,16 +10,22 @@ interface DcrGatewayInterface
 {
 
     /**
-     * Charge the provider
+     * Begin the process
      * @param Transaction $transaction
      * 
      * @return array
      */
-    public function charge(Transaction $transaction): JsonResponse;
+    public function initiate(Transaction $transaction): JsonResponse;
 
     /**
      * Return the name of the current gateway
      * @return string
      */
     public function getProviderName(): string;
+
+    /**
+     * Craft reference code accepted provider format
+     * @return string
+     */
+    public function makeReference(): string;
 }

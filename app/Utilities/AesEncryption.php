@@ -14,10 +14,13 @@ class AesEncryption implements EncryptionInterface
     private $cipher_algo = "aes-256-cbc";
 
     public function __construct()
-    {
-        $this->encryptionKey = env('APP_ENCRYPTION', null);
+    {        
+        $config = config('gateman');
 
-        $this->iv = openssl_random_pseudo_bytes(openssl_cipher_iv_length($this->cipher_algo));
+        $this->encryptionKey = $config['secret_key'];
+
+        $this->iv = $config['iv'];
+
     }
 
     public function encrypt($data): string

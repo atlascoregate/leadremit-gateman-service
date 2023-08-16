@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Enums\ErrorCode;
 use App\Enums\ErrorMessage;
 use Illuminate\Support\Str;
 use Illuminate\Database\Eloquent\Model;

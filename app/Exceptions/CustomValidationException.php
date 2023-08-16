@@ -3,7 +3,6 @@
 namespace App\Exceptions;
 
 use Exception;
-use App\Enums\ErrorCode;
 use App\Traits\HttpResponseTrait;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Validation\ValidationException;

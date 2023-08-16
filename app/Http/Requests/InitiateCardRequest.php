@@ -6,7 +6,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use App\Exceptions\CustomValidationException;
 use Illuminate\Contracts\Validation\Validator;
 
-class ChargeCardRequest extends FormRequest
+class InitiateCardRequest extends FormRequest
 {
     /**
      * Determine if the user is authorized to make this request.
@@ -22,7 +22,8 @@ class ChargeCardRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $this->merge([
-            'metadata' => json_encode($this->metadata)
+            'metadata'           => json_encode($this->metadata),
+            'device_information' => json_encode($this->device_information)
         ]);
     }
 
@@ -34,14 +35,16 @@ class ChargeCardRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'reference'     => ['required', 'string', 'min:10', 'max:60'],
-            'amount'        => ['required', 'numeric', 'gt:0'],
-            'pan'           => ['required', 'numeric'],
-            'narration'     => ['required', 'string'],
-            'cvv'           => ['required', 'numeric'],
-            'expiry_month'  => ['required'],
-            'expiry_year'   => ['required'],
-            'metadata'      => ['nullable', 'json']
+            'reference'          => ['required', 'string', 'min:10', 'max:60'],
+            'amount'             => ['required', 'numeric', 'gt:0'],
+            'pan'                => ['required', 'numeric'],
+            'currency'           => ['required'],
+            'cvv'                => ['required', 'numeric'],
+            'expiry_month'       => ['required'],
+            'expiry_year'        => ['required'],
+            'metadata'           => ['nullable', 'json'],
+            'narration'          => ['nullable', 'string'],
+            'device_information' => ['required', 'json']
         ];
     }
 

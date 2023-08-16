@@ -3,8 +3,6 @@
 namespace App\Factory;
 
 use App\Models\Channel;
-use App\Enums\ErrorCode;
-use App\Mock\ServiceMocker;
 use App\Traits\DcrHelperTrait;
 use App\Traits\ProvidersTrait;
 use Illuminate\Support\Facades\Log;
@@ -15,11 +13,10 @@ class ProviderFactory
 
     public function resolveFromBin($bin): mixed
     {
-        Log::debug(sprintf("Attempting to resolve card issuer bank for BIN %s", $bin));
 
         $panData = $this->fetchBinData($bin);
 
-        is_null($panData) && __error("Unable to resolve card BIN", ErrorCode::CANNOT_RESOLVE_BIN, 500);
+        is_null($panData) && __error("Unable to resolve PAN", 500);
 
         $maybeBankName = $this->mapToSupportedIssuerFormat($panData['card_issuer']);
 

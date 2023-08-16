@@ -20,10 +20,16 @@ class ChannelSeeder extends Seeder
 
         $channelsArray = [
             [
-                "name"      => DcrProvider::PAYSTACK,
-                "currency"  => CurrencyType::NIGERIA,
-                "status"    => ChannelStatus::ACTIVE,
+                "name"       => DcrProvider::PAYSTACK,
+                "currency"   => CurrencyType::NIGERIA,
+                "status"     => ChannelStatus::ACTIVE,
                 "is_default" => true
+            ],
+            [
+                "name"       => DcrProvider::INTERSWITCH,
+                "currency"   => CurrencyType::NIGERIA,
+                "status"     => ChannelStatus::ACTIVE,
+                "is_default" => false
             ]
         ];
 

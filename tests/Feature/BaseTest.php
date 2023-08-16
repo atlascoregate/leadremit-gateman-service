@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestHelperTrait;
 
-class ChargeControllerBaseTest extends TestCase
+class BaseTest extends TestCase
 {
     use RefreshDatabase, HashTrait, TestHelperTrait;
 
@@ -36,6 +36,7 @@ class ChargeControllerBaseTest extends TestCase
         $payload = [
             "reference"     => $merchant_reference,
             "amount"        => $amount_base,
+            "currency"      => "NGN",
             "pan"           => "5178681000000002",
             "narration"     => fake()->sentence(),
             "cvv"           => "000",
@@ -44,9 +45,10 @@ class ChargeControllerBaseTest extends TestCase
             "metadata"      => [
                 "hello"     => "world"
             ],
+            "device_information" => [],
         ];
 
-        $response = $this->postJson('/api/charge', $payload, $this->headers);
+        $response = $this->postJson('/api/initiate', $payload, $this->headers);
 
         $response->assertStatus(400)
             ->assertExactJson([
@@ -68,6 +70,8 @@ class ChargeControllerBaseTest extends TestCase
             "metadata"      => [
                 "hello"     => "world"
             ],
+            "device_information" => [],
+            "currency"      => "NGN" 
         ];
 
         $payload_mappings = [
@@ -83,8 +87,8 @@ class ChargeControllerBaseTest extends TestCase
             "pan" => [
                 ["", "The pan field is required."]
             ],
-            "narration" => [
-                ["", "The narration field is required."]
+            "currency" => [
+                ["", "The currency field is required."]
             ],
             "cvv" => [
                 ["", "The cvv field is required."],
@@ -95,7 +99,8 @@ class ChargeControllerBaseTest extends TestCase
             ],
             "expiry_year" => [
                 ["", "The expiry year field is required."]
-            ]
+            ],
+         
         ];
 
         foreach ($payload_mappings as $key => $value) {
@@ -109,7 +114,7 @@ class ChargeControllerBaseTest extends TestCase
 
     private function assertInvalidRequestPayload(array $payload, string $message, $headers): void
     {
-        $response = $this->postJson('/api/charge', $payload, $headers);
+        $response = $this->postJson('/api/initiate', $payload, $headers);
 
         $response->assertStatus(422)
             ->assertExactJson([
