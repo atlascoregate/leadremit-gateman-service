@@ -3,20 +3,31 @@
 namespace App\ThirdParty\Providers\Gtb;
 
 use App\Traits\HashTrait;
-use App\Traits\MoneyTrait;
 use App\Enums\DcrProvider;
-use App\Enums\TransactionStatus;
-use App\Models\Transaction;
-use App\Interface\DcrGatewayInterface;
-use App\Utilities\AesEncryption;
+use App\Enums\ErrorMessage;
+use App\Traits\MoneyTrait;
 use App\Utilities\Utility;
+use App\Models\Transaction;
+use App\Enums\ExpectingType;
+use App\Enums\ResponseMessage;
+use App\Enums\TransactionStatus;
+use App\Utilities\AesEncryption;
+use Illuminate\Http\JsonResponse;
+use App\Exceptions\CustomException;
 use Illuminate\Support\Facades\Log;
+use App\Interface\DcrGatewayInterface;
+use App\ThirdParty\Providers\BaseProvider;
 
-class GtbGateway implements DcrGatewayInterface
+use App\Http\Resources\TransactionResource;
+use App\Http\Resources\ChargeResponseResource;
+
+class GtbGateway extends BaseProvider  implements DcrGatewayInterface
 {
     use MoneyTrait, HashTrait;
 
-    protected $service;
+    protected GtbService $service;
+
+    protected $referenceLength = 12;
 
     public function __construct()
     {
@@ -32,116 +43,83 @@ class GtbGateway implements DcrGatewayInterface
         return DcrProvider::GTB;
     }
 
-    public function initiate(Transaction $transaction, callable $callback): array
+    /**
+     * Generates reference specific to provider
+     * @return string
+     * @throws CustomException
+     */
+    public function makeReference($maxAttempts = 10): string
     {
-        Log::debug(sprintf("Attempting charge for transaction UUID %s with %s", $transaction->uuid, $this->getProviderName()));
+        if ($maxAttempts <= 0) {
 
-        // Set default values
-        $status = false;
-        $response_message = "Unable to send GTB token at this time.";
-        $requires_otp_confirmation = false;
+            Log::error("Maximum attempts reached while generating GTB reference");
 
-        $token_payload = $this->getTokenPayload();
-
-        $resp = $this->service->getToken($token_payload);
-
-        if (!isset($resp->responsecode) || !in_array($resp->responsecode, GtbConstants::SUCCESSFUL)) {
-
-            Log::error("Unable to send GTB token. \n: Response: " . json_encode($resp));
-
-            $transaction->error_message = $response_message;
-            $transaction->status = TransactionStatus::FAILED;
-            $transaction->save();
-
-            return $callback([
-                'status'                    => $status,
-                'message'                   => $response_message,
-                "gateway_message"           => null,
-                'requires_otp_confirmation' => $requires_otp_confirmation,
-                'requires_pin'              => false
-            ]);
+            __error(ErrorMessage::PROCESSING_ERROR, 500); // Handle error when maximum attempts are reached
         }
 
-        $aes = new AesEncryption();
+        $ref =  $this->generateDigits($this->referenceLength);
 
-        $local_metadata = [
-            'pan' => $aes->encrypt(request()->pan),
-            'cvv' => $aes->encrypt(request()->cvv)
-        ];
-
-        $transaction->local_metadata = json_encode($local_metadata);
-        $transaction->status = TransactionStatus::PROCESSING;
-        $transaction->requires_otp_confirmation = true;
-        $transaction->save();
-
-        return $callback([
-            'status'                    => true,
-            'message'                   => "Enter OTP sent to your phone",
-            "gateway_message"           => null,
-            'requires_otp_confirmation' => true,
-            'requires_pin'              => false
-        ]);
-    }
-
-    public function confirm(mixed $token, Transaction $transaction, $callback): array
-    {
-
-        $local_metadata = json_decode($transaction->local_metadata);
-
-        $aes = new AesEncryption();
-
-        $pan    = $aes->decrypt($local_metadata->pan);
-        $cvv    = $aes->decrypt($local_metadata->cvv);
-        $expiry = $transaction->expiry_month . $transaction->expiry_year;
-        $amount = $this->formatAmount($transaction->amount);
-
-        $payload = array_merge($this->getConfirmPayload(), [
-            "pan"            => $pan,
-            "cvv"            => $cvv,
-            "amount"         => $amount,
-            "cardexpirydate" => strval($expiry),
-        ]);
-
-        $resp = $this->service->validate($payload);
-
-        if (!in_array($resp->responsecode, GtbConstants::SUCCESSFUL)) {
-
-            $transaction->status = TransactionStatus::FAILED;
-            $transaction->error_message = $resp->responsemessage;
-            $transaction->save();
-
-            return $callback([
-                'status' => false,
-                'message' => 'failed',
-                'gateway_message' => $resp->responsemessage
-            ]);
+        // Ensure uniqueness
+        if (Transaction::whereReference($ref)->exists()) {
+            return $this->makeReference($maxAttempts - 1); // Decrease attempts remaining
         }
 
-
-        $transaction->status = TransactionStatus::SUCCESS;
-        $transaction->save();
-
-        return $callback([
-            'status' => true,
-            'message' => 'successful',
-            'gateway_message' => $resp->responsemessage
-        ]);
+        return $ref;
     }
 
-    public function formatAmount($amount)
+    /**
+     * Initiates transaction with provider
+     * 
+     * @param \App\Models\Transaction $transaction
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function initiate(Transaction $transaction): JsonResponse
     {
-        return $amount;  // TODO: fix this
+
+        $getTokenResp = $this->service->sendToken($this->getTokenPayload());
+
+        // Invalid response code
+        if (!isset($getTokenResp->responsecode)) {
+
+            return $this->transactionHasFailed($transaction, $getTokenResp);
+        }
+
+        // Transaction is sucessful
+        if (in_array($getTokenResp->responsecode, GtbConstants::SUCCESSFUL)) {
+
+            return $this->transactionRequiresOtp($transaction, $getTokenResp);
+        }
+
+        // Transaction is not successful
+        return $this->unhandledGtbStatusError($transaction, $getTokenResp);
     }
 
-    public function refund(Transaction $transaction, $context): array
+    /**
+     * Validates submitted OTP (charge)
+     * 
+     * @param \App\Models\Transaction $transaction
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function submitOtp(Transaction $transaction, string $otp): JsonResponse
     {
-        return [];
-    }
+        $chargePayload = $this->getChargePayload($transaction, $otp);
 
-    private function formatMetaData($metadata)
-    {
-        return strlen($metadata) < 4 ?
-            (object) json_decode($metadata) : json_decode($metadata);
+        $chargeResp = $this->service->charge($chargePayload);
+
+        // Invalid response code
+        if (!isset($chargeResp->responsecode)) {
+
+            return $this->transactionHasFailed($transaction, $chargeResp);
+        }
+
+        // Transaction is sucessful
+        if (in_array($chargeResp->responsecode, GtbConstants::SUCCESSFUL)) {
+
+            return $this->transactionIsSuccessful($transaction, $chargeResp);
+        }
+
+        // Transaction is not successful
+        return $this->unhandledGtbStatusError($transaction, $chargeResp);
     }
 
 
@@ -164,22 +142,136 @@ class GtbGateway implements DcrGatewayInterface
         ];
     }
 
-    private function getConfirmPayload(): array
+    /**
+     * @param \App\Models\Transaction $transaction
+     * @param string $otp
+     * @return array
+     */
+    private function getChargePayload(Transaction $transaction, $otp): array
     {
-
         $config = config('dcr.gtb');
 
         $terminalId   = Utility::throwFalsey($config['terminal_id']);
         $merchantId   = Utility::throwFalsey($config['merchant_id']);
         $merchantName = Utility::throwFalsey($config['merchant_name']);
 
+        $local_metadata = json_decode($transaction->local_metadata);
+
+        $aes = new AesEncryption();
+
+        $pan    = $aes->decrypt($local_metadata->pan);
+        $cvv    = $aes->decrypt($local_metadata->cvv);
+        $expiry = sprintf("%s%s", $transaction->expiry_year, $transaction->expiry_month);
+        $amount = $transaction->amount;
+
         return [
-            "otp"            => request()->token,
+            "otp"            => $otp,
+            "amount"         => $amount,
+            "pan"            => $pan,
+            "cvv"            => $cvv,
+            "cardexpirydate" => $expiry,
             "datetime"       => time(),
             "merchantid"     => $merchantId,
             "terminalid"     => $terminalId,
             "merchantname"   => $merchantName,
-            "transactionid"  => $this->genUniqRef()
+            "transactionid"  => $this->makeReference()
         ];
+    }
+
+
+    /**
+     * @param \App\Models\Transaction $transaction
+     * @param object $httpResp
+     * @return \Illuminate\Http\JsonResponse
+     */
+    private function transactionRequiresOtp(Transaction $transaction, object $httpResp): JsonResponse
+    {
+        Log::debug(sprintf("[%s]::Transaction with UUID %s requires OTP to proceed.", $transaction->provider, $transaction->uuid));
+
+        $message = $httpResp->responsemessage ?? null;
+
+        $aes = new AesEncryption();
+
+        $local_metadata = [
+            'pan' => $aes->encrypt(request()->pan),
+            'cvv' => $aes->encrypt(request()->cvv)
+        ];
+
+        $transaction->update([
+            "status"          => TransactionStatus::PROCESSING,
+            "expecting"       => ExpectingType::SEND_OTP,
+            "local_metadata"  => $local_metadata,
+            "gateway_message" => $message
+        ]);
+
+        return $this->ok(ResponseMessage::CHARGE_ATTEMPT, new ChargeResponseResource((object)[
+            'reference' => $transaction->merchant_reference,
+            'status'    => ExpectingType::SEND_OTP
+        ]));
+    }
+
+
+    /**
+     * @param \App\Models\Transaction $transaction
+     * @param object $httpResp
+     * @return \Illuminate\Http\JsonResponse
+     */
+    private function transactionIsSuccessful(Transaction $transaction, object $httpResp): JsonResponse
+    {
+        Log::debug(sprintf("[%s]::Transaction with UUID %s is successful.", $transaction->provider, $transaction->uuid));
+
+        $transaction->update([
+            "local_metadata"  => null,
+            "status"          => TransactionStatus::SUCCESS,
+            "gateway_message" => $httpResp->responsemessage ?? null,
+            "expecting"       => null
+        ]);
+
+        return $this->ok(ResponseMessage::CHARGE_ATTEMPT, new TransactionResource($transaction));
+    }
+
+    /**
+     * @param \App\Models\Transaction $transaction
+     * @param object $httpResp
+     * @return \Illuminate\Http\JsonResponse
+     */
+    private function transactionHasFailed(Transaction $transaction, $httpResp): JsonResponse
+    {
+        Log::debug(sprintf("[%s]::Transaction with UUID %s has failed.", $transaction->provider, $transaction->uuid));
+
+        $transaction->update([
+            "local_metadata"  => null,
+            "status"          => TransactionStatus::FAILED,
+            "expecting"       => null,
+            "gateway_message" => ""
+        ]);
+
+        return $this->ok(ResponseMessage::CHARGE_ATTEMPT, new ChargeResponseResource((object)[
+            'reference' => $transaction->merchant_reference,
+            'status'    => "failed"
+        ]));
+    }
+
+    /**
+     * @param \App\Models\Transaction $transaction
+     * @param object $httpResp
+     * @return \Illuminate\Http\JsonResponse
+     */
+    protected function unhandledGtbStatusError(Transaction $transaction, object $httpResp): JsonResponse
+    {
+
+        Log::error(sprintf("[%s]::Transaction with UUID %s has an unhandled status: %s.", $transaction->provider, $transaction->uuid, $httpResp->responsecode));
+
+        $transaction->update([
+            "local_metadata"  => null,
+            "status"          => TransactionStatus::FAILED,
+            "gateway_message" => $httpResp->responsemessage ?? null,
+            "expecting"       => null
+        ]);
+
+        return $this->ok(ResponseMessage::CHARGE_ATTEMPT, new ChargeResponseResource((object)[
+            'reference' => $transaction->merchant_reference,
+            'status'    => "failed"
+        ]));
     }
 }

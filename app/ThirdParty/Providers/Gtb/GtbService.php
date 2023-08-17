@@ -3,16 +3,18 @@
 namespace App\ThirdParty\Providers\Gtb;
 
 
+use App\Models\ApiLog;
+use App\Events\RpcCall;
 use App\Utilities\Utility;
 use Illuminate\Support\Facades\Http;
 use App\Traits\HttpRequestHelperTrait;
-use App\ThirdParty\Banks\Gtb\GtbEncryption;
+use Illuminate\Http\Client\PendingRequest;
 
 class GtbService
 {
     use HttpRequestHelperTrait;
 
-    const GET_TOKEN = '/ajipaycardwebpayment/generatetokens';
+    const SEND_TOKEN = '/ajipaycardwebpayment/generatetokens';
 
     const CHARGE = '/ajipaycardwebpayment/processpayments';
 
@@ -20,42 +22,67 @@ class GtbService
 
     const REFUND = '/ajipaycardwebpayment/processreveral';
 
-    private $clientInstance;
+    private PendingRequest $clientInstance;
 
-    protected $encryptionClass = GtbEncryption::class;
 
     public function __construct()
     {
 
         $gtb_config = config('dcr.gtb');
 
+        $sender  = Utility::throwFalsey($gtb_config['sender']);
+        $baseUrl = Utility::throwFalsey($gtb_config['base_url']);
+
         $this->clientInstance = Http::withHeaders([
-            "Content-Type" => "text/plain",
+            "Content-Type"  => "text/plain",
             "cache-control" => "no-cache",
-            "Sender" =>  Utility::throwFalsey($gtb_config['sender'])
+            "Sender"        => $sender 
         ])->withOptions([
             'verify' => false,
-        ])->baseUrl(Utility::throwFalsey($gtb_config['base_url']));
+        ])->baseUrl($baseUrl);
     }
 
-    public function getToken(array $payload)
+    /**
+     * Sends an OTP to user for transaction
+     * @param array $payload
+     * @return object
+     */
+    public function sendToken(array $payload): object
     {
-        return $this->encryptAndDecrypt($payload, self::GET_TOKEN);
+        return $this->encryptRequestDecryptResponse($payload, self::SEND_TOKEN);
     }
 
-    public function validate($payload)
+    /**
+     * Charge a card
+     * 
+     * @param array $payload
+     * @return object
+     */
+    public function charge($payload): object
     {
-        return $this->encryptAndDecrypt($payload, self::CHARGE);
+        return $this->encryptRequestDecryptResponse($payload, self::CHARGE);
     }
 
-    private function encryptAndDecrypt($payload, $endpoint)
+    /**
+     * @param array $payload
+     * @param string $endpoint
+     * 
+     * @return object
+     */
+    private function encryptRequestDecryptResponse(array $payload, string $endpoint): object
     {
         $encryptionClass = new GtbEncryption();
 
         $encrypted = $encryptionClass->encrypt($payload);
 
-        $encrypted_response = $this->postRequest($endpoint, ["data" => $encrypted]);
+        // Don't log at this point becuase the payload is encrypted, hence the false flag.
+        $encryptedResponse = $this->postRequest($endpoint, ["data" => $encrypted], false);
 
-        return json_decode($encryptionClass->decrypt($encrypted_response));
+        $decryptedResponse = $encryptionClass->decrypt($encryptedResponse);
+
+        // Log here because we've decrypted the response
+        event(new RpcCall(get_class($this), $endpoint, 'POST', $decryptedResponse, $encryptedResponse->status(), $payload));
+
+        return json_decode($decryptedResponse);
     }
 }

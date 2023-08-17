@@ -48,7 +48,7 @@ class InitiateController extends Controller
 
         $transaction = $this->saveTransaction($cardInfo, $providerName, $providerTranxRef);
 
-        Log::debug(sprintf("Initiating transaction for UUID %s with %s", $transaction->uuid, $providerName));
+        Log::debug(sprintf("[%s]::Initiating transaction for UUID %s ", $providerName, $transaction->uuid));
 
         return $providerClass->initiate($transaction);
     }
