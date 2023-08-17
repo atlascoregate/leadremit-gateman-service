@@ -1,10 +1,12 @@
 <?php
 namespace App\ThirdParty\Providers;
 
+use App\Enums\ResponseMessage;
+use App\Models\Transaction;
 use App\Traits\HttpResponseTrait;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Log;
 use App\Http\Resources\ChargeResponseResource;
-use Illuminate\Http\JsonResponse;
 
 class BaseProvider {
 
@@ -17,12 +19,12 @@ class BaseProvider {
      * 
      * @return  Illuminate\Http\JsonResponse
      */
-    protected function unhandledStatusError($transaction, $status): JsonResponse
+    protected function unhandledStatusError(Transaction $transaction, string $status): JsonResponse
     {
 
         Log::error(sprintf("[%s]::Transaction with UUID %s has an unhandled status: %s.", $transaction->provider, $transaction->uuid, $status));
 
-        return $this->ok("Charge attempted", new ChargeResponseResource((object)[
+        return $this->ok(ResponseMessage::CHARGE_ATTEMPT, new ChargeResponseResource((object)[
             'reference' => $transaction->merchant_reference,
             'status'    => "failed"
         ]));

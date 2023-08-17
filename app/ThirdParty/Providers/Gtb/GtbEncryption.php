@@ -5,8 +5,11 @@ namespace App\ThirdParty\Providers\Gtb;
 use App\Utilities\Utility;
 use Illuminate\Support\Facades\Http;
 use App\Interface\EncryptionInterface;
-use App\Exceptions\EncryptionException;
 
+
+/**
+ * Until we figure out how to do the GTB encryption using php, we use a spring boot service for now.
+ */
 class GtbEncryption implements EncryptionInterface
 {
 
@@ -25,7 +28,7 @@ class GtbEncryption implements EncryptionInterface
     }
 
     // Encryption is handled by a different docker service
-    private function run($url, $payload): string
+    private function run(string $url, array|string $payload): string
     {
         $payload = [
             'payload' => $payload
