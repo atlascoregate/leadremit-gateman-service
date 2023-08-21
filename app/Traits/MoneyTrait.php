@@ -56,7 +56,6 @@ trait MoneyTrait
         if (!is_int($unit))
             throw new MoneyException("Invalid currency");
 
-
         return $unit;
     }
 
