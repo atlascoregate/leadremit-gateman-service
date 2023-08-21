@@ -6,6 +6,7 @@ use App\Models\Channel;
 use App\Enums\DcrProvider;
 use App\Enums\CurrencyType;
 use App\Enums\ChannelStatus;
+use App\Enums\ChannelType;
 use Illuminate\Database\Seeder;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 
@@ -19,17 +20,36 @@ class ChannelSeeder extends Seeder
         Channel::truncate();
 
         $channelsArray = [
+            
+            // Banks
             [
-                "name"       => DcrProvider::PAYSTACK,
-                "currency"   => CurrencyType::NIGERIA,
-                "status"     => ChannelStatus::ACTIVE,
-                "is_default" => true
+                "name"        => DcrProvider::GTB,
+                "currency"    => CurrencyType::NIGERIA,
+                "status"      => ChannelStatus::ACTIVE,
+                "type"        => ChannelType::BANK,
+                "start_range" => 0,
+                "stop_range"  => 0,
+                "is_default"  => false
+            ],
+
+            // Generic 
+            [
+                "name"        => DcrProvider::PAYSTACK,
+                "currency"    => CurrencyType::NIGERIA,
+                "status"      => ChannelStatus::ACTIVE,
+                "type"        => ChannelType::GENERIC,
+                "start_range" => 0,
+                "stop_range"  => 10000,
+                "is_default"  => true
             ],
             [
-                "name"       => DcrProvider::INTERSWITCH,
-                "currency"   => CurrencyType::NIGERIA,
-                "status"     => ChannelStatus::ACTIVE,
-                "is_default" => false
+                "name"        => DcrProvider::INTERSWITCH,
+                "currency"    => CurrencyType::NIGERIA,
+                "status"      => ChannelStatus::ACTIVE,
+                "type"        => ChannelType::GENERIC,
+                "start_range" => 10000,
+                "stop_range"  => 100000,
+                "is_default"  => false
             ]
         ];
 
@@ -39,3 +59,4 @@ class ChannelSeeder extends Seeder
 
     }
 }
+

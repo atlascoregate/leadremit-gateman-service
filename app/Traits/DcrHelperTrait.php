@@ -55,7 +55,14 @@ trait DcrHelperTrait
     }
 
 
-    public function fetchBinData($bin)
+    /**
+     * Resolves BIN from Provider
+     * 
+     * @param string $bin
+     * 
+     * @return array|null  Null if unable to resolve provider
+     */
+    public function fetchBinData(string $bin): array|null
     {
         Log::debug(sprintf("Attempting to resolve card issuer bank for BIN %s", $bin));
 
@@ -141,14 +148,13 @@ trait DcrHelperTrait
         __error(sprintf(ErrorMessage::NON_UNIQUE_REFERENCE, $reference), 400);
     }
 
-    protected function expectingResponse(string|null $expecting): string {
+    protected function expectingResponse(string|null $expecting): string
+    {
 
-        return match($expecting) {
+        return match ($expecting) {
             ExpectingType::SEND_OTP   => ErrorMessage::EXPECTING_OTP,
             ExpectingType::SEND_PIN   => ErrorMessage::EXPECTING_PIN,
             default => ErrorMessage::PROCESSING_ERROR
         };
-
     }
-
 }

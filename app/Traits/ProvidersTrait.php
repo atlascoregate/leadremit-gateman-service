@@ -21,9 +21,9 @@ trait ProvidersTrait
      * 
      * @return mixed The payment gateway provider instance | error.
      */
-    public function resolveFromProvider($bankName)
+    public function resolveFromProvider(string $providerName)
     {
-        return match ($bankName) {
+        return match ($providerName) {
             DcrProvider::UBA         => new UbaGateway(),
             DcrProvider::GTB         => new GtbGateway(),
             DcrProvider::FCMB        => new FcmbGateway(),
@@ -34,7 +34,7 @@ trait ProvidersTrait
                 # Map more providers here ...
 
 
-            default => $this->noImplementation($bankName)
+            default => $this->noImplementation($providerName)
         };
     }
 
@@ -45,8 +45,10 @@ trait ProvidersTrait
      * 
      * @return bool/string | Bool if no implenention is found
      */
-    public function mapToSupportedIssuerFormat($issuer): bool|string
+    public function mapToSupportedIssuerFormat(string $issuer): bool|string
     {
+        Log::debug(sprintf("Mapping resolved card to supported Issuer: %s", $issuer));
+        
         return match ($issuer) {
             "ECOBANK (NIGERIA)"            => DcrProvider::ECO,
             "GUARANTY TRUST BANK PLC"      => DcrProvider::GTB,
@@ -71,7 +73,7 @@ trait ProvidersTrait
 
     private function noImplementation($bankName)
     {
-        Log::error(sprintf("No implementation mapping for bank %s", $bankName));
+        Log::error(sprintf("No implementation mapping for provider %s", $bankName));
 
         return __error(ErrorMessage::PROCESSING_ERROR, 500);
     }

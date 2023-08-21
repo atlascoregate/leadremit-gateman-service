@@ -22,6 +22,11 @@ class InitiateController extends Controller
      */
     private $providerFactory;
 
+    /**
+     * @var float $amount
+     */
+    private $amount;
+
     public function __construct($providerFactory)
     {
         $this->providerFactory = $providerFactory;
@@ -40,17 +45,23 @@ class InitiateController extends Controller
 
         $bin = $this->extractCardBin($request->pan);
 
-        [$providerClass, $cardInfo] = $this->providerFactory->resolveFromBin($bin);
+        $this->amount = $this->toBaseUnit($request->currency, $request->amount);
 
-        $providerName = $providerClass->getProviderName();
+        $factory = $this->providerFactory->resolve($bin, $this->amount);
 
-        $providerTranxRef = $providerClass->makeReference();
+        $handlerInstance = $factory->getResolvedClassInstance();
 
-        $transaction = $this->saveTransaction($cardInfo, $providerName, $providerTranxRef);
+        $cardInformation = $factory->getCardData();
 
-        Log::debug(sprintf("[%s]::Initiating transaction for UUID %s ", $providerName, $transaction->uuid));
+        $handlerName = $handlerInstance->getProviderName();
 
-        return $providerClass->initiate($transaction);
+        $handlerReference = $handlerInstance->makeReference();
+
+        $transaction = $this->saveTransaction($cardInformation, $handlerName, $handlerReference);
+
+        Log::debug(sprintf("[%s]::Initiating transaction for UUID %s ", $handlerName, $transaction->uuid));
+
+        return $handlerInstance->initiate($transaction);
     }
 
 
@@ -74,7 +85,7 @@ class InitiateController extends Controller
         ];
 
         return  Transaction::create([
-            'amount'             => $this->toBaseUnit(CurrencyType::NIGERIA, $request->amount),
+            'amount'             => $this->amount,
             'reference'          => $ref,
             'merchant_id'        => $request->merchant_id,
             'merchant_reference' => $request->reference,
