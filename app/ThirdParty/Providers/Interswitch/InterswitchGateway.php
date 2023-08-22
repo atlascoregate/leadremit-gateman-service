@@ -223,8 +223,9 @@ class InterswitchGateway extends BaseProvider implements DcrGatewayInterface
         ]);
 
         return $this->ok(ResponseMessage::CHARGE_ATTEMPT, new ChargeResponseResource((object)[
-            'reference' => $transaction->merchant_reference,
-            'status'    => ExpectingType::SEND_PIN
+            'reference'  => $transaction->merchant_reference,
+            'status'     => ExpectingType::SEND_PIN,
+            "reference"  => $this->makeReference() // regenerate reference when transaction requires pin
         ]));
     }
 
