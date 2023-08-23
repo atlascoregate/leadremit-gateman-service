@@ -84,6 +84,7 @@ deploy-staging:
   services:
     - docker:dind
   before_script:
+    - mkdir -p ~/.ssh
     - echo "$AWS_PRIVATE_KEY" > ~/.ssh/ec2-private-key.pem
     - chmod 600 ~/.ssh/ec2-private-key.pem
     - eval "$(ssh-agent -s)"
