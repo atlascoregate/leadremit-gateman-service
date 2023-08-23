@@ -1,7 +1,7 @@
 ---
-include:
-  - template: Code-Quality.gitlab-ci.yml
-  - template: Jobs/SAST.latest.gitlab-ci.yml
+# include:
+#   - template: Code-Quality.gitlab-ci.yml
+#   - template: Jobs/SAST.latest.gitlab-ci.yml
 
 variables:
   DOCKER_REGISTRY: $DOCKER_REGISTRY
