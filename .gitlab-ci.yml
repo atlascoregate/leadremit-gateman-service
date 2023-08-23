@@ -56,8 +56,8 @@ deploy-staging:
     # that it’s too unprotected.
     - chmod 400 ~/.ssh/uniswitch-aws-new.pem
     - eval "$(ssh-agent -s)"
-    - ssh-add -l
     - ssh-add ~/.ssh/uniswitch-aws-new.pem
+    - ssh-add -l
 
     - echo "Host 10.0.0.159" >> ~/.ssh/config
     - echo "    StrictHostKeyChecking no" >> ~/.ssh/config
