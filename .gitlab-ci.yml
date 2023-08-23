@@ -55,6 +55,14 @@ deploy-staging:
     # Sets the permission to 600 to prevent a problem with AWS
     # that it’s too unprotected.
     - chmod 400 ~/.ssh/uniswitch-aws-new.pem
+    - eval "$(ssh-agent -s)"
+    - ssh-add -l
+    - ssh-add ~/.ssh/uniswitch-aws-new.pem
+
+    - echo "Host 10.0.0.159" >> ~/.ssh/config
+    - echo "    StrictHostKeyChecking no" >> ~/.ssh/config
+    - chmod 600 ~/.ssh/config  # Set correct permissions
+    - cat ~/.ssh/config  # For debugging
   script:
     # - ssh -i ~/.ssh/uniswitch-aws-new.pem ubuntu@10.0.0.159
     # - aws s3 ls
@@ -64,9 +72,7 @@ deploy-staging:
     # - aws ec2-instance-connect ssh -o StrictHostKeyChecking=no --instance-id i-06c7ce57a90db0daf --private-key-file ~/.ssh/uniswitch-aws-new.pem --connection-type eice
     # - ssh -i ~/.ssh/uniswitch-aws-new.pem ubuntu@i-06c7ce57a90db0daf \ -o ProxyCommand='aws ec2-instance-connect open-tunnel --instance-id i-06c7ce57a90db0daf'
     # - aws ec2-instance-connect open-tunnel --instance-id i-06c7ce57a90db0daf
-    - echo -e "StrictHostKeyChecking no\nUserKnownHostsFile=/dev/null" > ~/temp-ssh-config
-
-    - aws ec2-instance-connect ssh --instance-id i-06c7ce57a90db0daf --private-key-file ~/.ssh/uniswitch-aws-new.pem --connection-type eice --ssh-config ~/temp-ssh-config
+    - aws ec2-instance-connect ssh --instance-id i-06c7ce57a90db0daf --private-key-file ~/.ssh/uniswitch-aws-new.pem --connection-type eice
     - ls
 
 
