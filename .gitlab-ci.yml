@@ -62,7 +62,7 @@ deploy-staging:
     # - aws configure set aws_secret_access_key $AWS_SECRET_ACCESS_KEY
     # - aws configure set region $AWS_DEFAULT_REGION
     # - aws ec2-instance-connect ssh --instance-id i-06c7ce57a90db0daf --private-key-file ~/.ssh/uniswitch-aws-new.pem
-    # - ssh -i ~/.ssh/uniswitch-aws-new.pem ubuntu@i-06c7ce57a90db0daf \ -o ProxyCommand='aws ec2-instance-connect open-tunnel --instance-id i-06c7ce57a90db0daf'
-    - aws ec2-instance-connect open-tunnel --instance-id i-06c7ce57a90db0daf
+    - ssh -i ~/.ssh/uniswitch-aws-new.pem ubuntu@i-06c7ce57a90db0daf \ -o ProxyCommand='aws ec2-instance-connect open-tunnel --instance-id i-06c7ce57a90db0daf'
+    # - aws ec2-instance-connect open-tunnel --instance-id i-06c7ce57a90db0daf
 
 
