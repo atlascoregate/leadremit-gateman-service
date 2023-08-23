@@ -54,6 +54,6 @@ deploy-staging:
     - ls
   script:
     # - ssh -i "uniswitch-aws-new.pem" StrictHostKeyChecking=no ubuntu@10.0.0.159
-    # - ls
+    - ls
 
 
