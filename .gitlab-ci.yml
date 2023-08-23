@@ -40,8 +40,6 @@ stages:
 
 deploy-staging:
   stage: deploy-staging
-  dependencies:
-    - build-staging
   image: 
     name: amazon/aws-cli
     entrypoint: [""]
