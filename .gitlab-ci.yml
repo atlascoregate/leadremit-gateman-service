@@ -70,7 +70,9 @@ deploy-staging:
     # - aws ec2-instance-connect ssh -o StrictHostKeyChecking=no --instance-id i-06c7ce57a90db0daf --private-key-file ~/.ssh/uniswitch-aws-new.pem --connection-type eice
     # - ssh -i ~/.ssh/uniswitch-aws-new.pem ubuntu@i-06c7ce57a90db0daf \ -o ProxyCommand='aws ec2-instance-connect open-tunnel --instance-id i-06c7ce57a90db0daf'
     # - aws ec2-instance-connect open-tunnel --instance-id i-06c7ce57a90db0daf
-    - aws ec2-instance-connect ssh --instance-id i-06c7ce57a90db0daf --private-key-file ~/.ssh/uniswitch-aws-new.pem --connection-type eice -vvv
+    - ssh-keygen -t rsa -b 4096 -N "" -f ~/.ssh/id_rsa
+    - aws ec2-instance-connect send-ssh-public-key --instance-id i-06c7ce57a90db0daf --instance-os-user ubuntu --ssh-public-key ~/.ssh/id_rsa.pub
+    - aws ec2-instance-connect ssh --instance-id i-06c7ce57a90db0daf --private-key-file ~/.ssh/uniswitch-aws-new.pem --connection-type eice
     - ls
 
 
