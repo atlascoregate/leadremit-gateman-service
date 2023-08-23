@@ -56,7 +56,7 @@ deploy-staging:
     # that it’s too unprotected.
     - chmod 400 ~/.ssh/uniswitch-aws-new.pem
   script:
-    - ssh -i ~/.ssh/uniswitch-aws-new.pem StrictHostKeyChecking=no ubuntu@10.0.0.159
+    - ssh -i ~/.ssh/uniswitch-aws-new.pem ubuntu@10.0.0.159
     - ls
 
 
