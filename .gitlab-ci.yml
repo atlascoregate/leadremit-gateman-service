@@ -78,7 +78,11 @@ stages:
 
 deploy-staging:
   stage: deploy-staging
-  image: amazon/aws-cli:latest 
+  image: 
+    name: amazon/aws-cli:latest
+    entrypoint: [""]
+  services:
+    - docker:dind
   before_script:
     - echo "$AWS_PRIVATE_KEY" > ~/.ssh/ec2-private-key.pem
     - chmod 600 ~/.ssh/ec2-private-key.pem
