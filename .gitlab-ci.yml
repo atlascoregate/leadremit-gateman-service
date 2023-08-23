@@ -1,0 +1,63 @@
+---
+include:
+  - template: Code-Quality.gitlab-ci.yml
+  - template: Jobs/SAST.latest.gitlab-ci.yml
+
+variables:
+  DOCKER_REGISTRY: $DOCKER_REGISTRY
+  APP_NAME: gateman-core
+  DOCKER_HOST: tcp://docker:2375
+  AWS_DEFAULT_REGION: us-east-1
+  SECRET_ARN: arn:aws:secretsmanager:us-east-1:043970023913:secret:prod-services-YZ84TE
+  ENVFILE: .env
+
+stages:
+  - test
+  - deploy-staging
+
+code_quality:
+  stage: test
+  image: docker:stable
+  allow_failure: false
+  services:
+    - docker:stable-dind
+  variables:
+    DOCKER_DRIVER: overlay2
+    DOCKER_TLS_CERTDIR: ""
+  script:
+    - docker run
+        --env SOURCE_CODE="$PWD"
+        --volume "$PWD":/code
+        --volume /var/run/docker.sock:/var/run/docker.sock
+        "registry.gitlab.com/gitlab-org/security-products/codequality:12-3-stable" /code
+  artifacts:
+    reports:
+      codequality: gl-code-quality-report.json
+    expire_in: 1 week
+  rules:
+    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
+
+
+deploy-staging:
+  stage: deploy-staging
+  dependencies:
+    - build-staging
+  image: 
+    name: amazon/aws-cli
+    entrypoint: [""]
+  services:
+    - docker:dind
+  before_script:
+    - amazon-linux-extras install docker
+    - aws --version
+    - yum -y install jq
+    - yum -y install openssh-client
+    - eval $(ssh-agent -s)
+    - echo "$SSH_PRIVATE_KEY" | tr -d '\r' | ssh-add -
+    - mkdir -p ~/.ssh
+    - chmod 700 ~/.ssh
+  script:
+    - ssh -i "uniswitch-aws-new.pem" StrictHostKeyChecking=no ubuntu@10.0.0.159
+    - ls
+
+
