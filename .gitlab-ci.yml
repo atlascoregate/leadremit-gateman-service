@@ -38,41 +38,55 @@ stages:
 #     - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
 
 
+# deploy-staging:
+#   stage: deploy-staging
+#   image: 
+#     name: amazon/aws-cli:latest
+#     entrypoint: [""]
+#   services:
+#     - docker:dind
+#   before_script:
+#     - amazon-linux-extras install docker
+#     - aws --version
+#     - yum -y install jq
+#     - yum -y install openssh-clients
+#     - mkdir -p ~/.ssh
+#     - echo "$SSH_PRIVATE_KEY" > ~/.ssh/uniswitch-aws-new.pem
+#     - chmod 400 ~/.ssh/uniswitch-aws-new.pem
+#     - eval "$(ssh-agent -s)"
+#     - ssh-add -D
+#     - ssh-add ~/.ssh/uniswitch-aws-new.pem
+
+#     - echo "Host 10.0.0.159" >> ~/.ssh/config
+#     - echo "    StrictHostKeyChecking no" >> ~/.ssh/config
+#     - chmod 600 ~/.ssh/config  # Set correct permissions
+#     - cat ~/.ssh/config  # For debugging
+#   script:
+#     # - ssh -i ~/.ssh/uniswitch-aws-new.pem ubuntu@10.0.0.159
+#     # - aws s3 ls
+#     # - aws configure set aws_access_key_id $AWS_ACCESS_KEY_ID
+#     # - aws configure set aws_secret_access_key $AWS_SECRET_ACCESS_KEY
+#     # - aws configure set region $AWS_DEFAULT_REGION
+#     # - aws ec2-instance-connect ssh -o StrictHostKeyChecking=no --instance-id i-06c7ce57a90db0daf --private-key-file ~/.ssh/uniswitch-aws-new.pem --connection-type eice
+#     # - ssh -i ~/.ssh/uniswitch-aws-new.pem ubuntu@i-06c7ce57a90db0daf \ -o ProxyCommand='aws ec2-instance-connect open-tunnel --instance-id i-06c7ce57a90db0daf'
+#     # - aws ec2-instance-connect open-tunnel --instance-id i-06c7ce57a90db0daf
+#     - ssh-keygen -t rsa -b 4096 -C "technology@uniswitchng.com" -f ~/.ssh/id_rsa
+#     - aws ec2-instance-connect send-ssh-public-key --instance-id i-06c7ce57a90db0daf --instance-os-user ubuntu --ssh-public-key file://~/.ssh/id_rsa.pub
+#     - aws ec2-instance-connect ssh --instance-id i-06c7ce57a90db0daf --private-key-file ~/.ssh/uniswitch-aws-new.pem --connection-type eice
+#     - ls
+
+
 deploy-staging:
   stage: deploy-staging
-  image: 
-    name: amazon/aws-cli:latest
-    entrypoint: [""]
-  services:
-    - docker:dind
+  image: amazon/aws-cli:latest 
   before_script:
-    - amazon-linux-extras install docker
-    - aws --version
-    - yum -y install jq
-    - yum -y install openssh-clients
-    - mkdir -p ~/.ssh
-    - echo "$SSH_PRIVATE_KEY" > ~/.ssh/uniswitch-aws-new.pem
-    - chmod 400 ~/.ssh/uniswitch-aws-new.pem
+    - echo "$AWS_PRIVATE_KEY" > ~/.ssh/ec2-private-key.pem
+    - chmod 600 ~/.ssh/ec2-private-key.pem
     - eval "$(ssh-agent -s)"
-    - ssh-add -D
-    - ssh-add ~/.ssh/uniswitch-aws-new.pem
-
-    - echo "Host 10.0.0.159" >> ~/.ssh/config
-    - echo "    StrictHostKeyChecking no" >> ~/.ssh/config
-    - chmod 600 ~/.ssh/config  # Set correct permissions
-    - cat ~/.ssh/config  # For debugging
+    - ssh-add ~/.ssh/ec2-private-key.pem
   script:
-    # - ssh -i ~/.ssh/uniswitch-aws-new.pem ubuntu@10.0.0.159
-    # - aws s3 ls
-    # - aws configure set aws_access_key_id $AWS_ACCESS_KEY_ID
-    # - aws configure set aws_secret_access_key $AWS_SECRET_ACCESS_KEY
-    # - aws configure set region $AWS_DEFAULT_REGION
-    # - aws ec2-instance-connect ssh -o StrictHostKeyChecking=no --instance-id i-06c7ce57a90db0daf --private-key-file ~/.ssh/uniswitch-aws-new.pem --connection-type eice
-    # - ssh -i ~/.ssh/uniswitch-aws-new.pem ubuntu@i-06c7ce57a90db0daf \ -o ProxyCommand='aws ec2-instance-connect open-tunnel --instance-id i-06c7ce57a90db0daf'
-    # - aws ec2-instance-connect open-tunnel --instance-id i-06c7ce57a90db0daf
     - ssh-keygen -t rsa -b 4096 -C "technology@uniswitchng.com" -f ~/.ssh/id_rsa
     - aws ec2-instance-connect send-ssh-public-key --instance-id i-06c7ce57a90db0daf --instance-os-user ubuntu --ssh-public-key file://~/.ssh/id_rsa.pub
-    - aws ec2-instance-connect ssh --instance-id i-06c7ce57a90db0daf --private-key-file ~/.ssh/uniswitch-aws-new.pem --connection-type eice
-    - ls
-
-
+    - aws ec2-instance-connect ssh --instance-id i-06c7ce57a90db0daf --instance-os-user ubuntu --private-key file://~/.ssh/ec2-private-key.pem --command "ls -la"
+  after_script:
+    - ssh-add -D  
