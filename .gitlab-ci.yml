@@ -55,10 +55,10 @@ deploy-staging:
     # Sets the permission to 600 to prevent a problem with AWS
     # that it’s too unprotected.
     - chmod 400 ~/.ssh/uniswitch-aws-new.pem
+    - cat ~/.ssh/uniswitch-aws-new.pem
 
     - echo "Host 10.0.0.159" >> ~/.ssh/config
     - echo "    StrictHostKeyChecking no" >> ~/.ssh/config
-    - echo "    UserKnownHostsFile=/dev/null" >> ~/.ssh/config
     - chmod 600 ~/.ssh/config  # Set correct permissions
     - cat ~/.ssh/config  # For debugging
   script:
