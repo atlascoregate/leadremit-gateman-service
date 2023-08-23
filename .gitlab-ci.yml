@@ -50,14 +50,10 @@ deploy-staging:
     - aws --version
     - yum -y install jq
     - yum -y install openssh-clients
-    - eval $(ssh-agent -s)
-    - echo "$SSH_PRIVATE_KEY" | tr -d '\r' | ssh-add - > /dev/null
-    - mkdir -p ~/.ssh
-    - chmod 700 ~/.ssh
     - cd ~/.ssh
     - ls
   script:
-    - ssh -i "uniswitch-aws-new.pem" StrictHostKeyChecking=no ubuntu@10.0.0.159
-    - ls
+    # - ssh -i "uniswitch-aws-new.pem" StrictHostKeyChecking=no ubuntu@10.0.0.159
+    # - ls
 
 
