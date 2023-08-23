@@ -51,13 +51,11 @@ deploy-staging:
     - yum -y install jq
     - yum -y install openssh-clients
     - mkdir -p ~/.ssh
-    - echo -e “$SSH_PRIVATE_KEY” > ~/.ssh/uniswitch-aws-new.pem
-    # Sets the permission to 600 to prevent a problem with AWS
-    # that it’s too unprotected.
+    - echo "$SSH_PRIVATE_KEY" > ~/.ssh/uniswitch-aws-new.pem
     - chmod 400 ~/.ssh/uniswitch-aws-new.pem
     - eval "$(ssh-agent -s)"
+    - ssh-add -D
     - ssh-add ~/.ssh/uniswitch-aws-new.pem
-    - ssh-add -l
 
     - echo "Host 10.0.0.159" >> ~/.ssh/config
     - echo "    StrictHostKeyChecking no" >> ~/.ssh/config
