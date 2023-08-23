@@ -11,6 +11,7 @@ use App\Enums\CurrencyType;
 use App\Models\Transaction;
 use App\Enums\ChannelStatus;
 use App\Enums\ExpectingType;
+use App\Enums\ResponseStatus;
 use App\Enums\TransactionType;
 use App\Enums\TransactionStatus;
 use App\Utilities\AesEncryption;
@@ -98,7 +99,7 @@ class InterswitchTest extends TestCase
                 "status" => true,
                 "message" => "Charge Attempted",
                 "data" => [
-                    "status" => "success",
+                    "status" => ResponseStatus::SUCCESS,
                     "reference" => $merchant_reference,
                     "amount" => strval($this->amount),
                     "channel" => DcrProvider::INTERSWITCH,
@@ -237,7 +238,7 @@ class InterswitchTest extends TestCase
                 "status" => true,
                 "message" => "Charge Attempted",
                 "data" => [
-                    "status" => "failed",
+                    "status" => ResponseStatus::FAILED,
                     "reference" => $merchant_reference
                 ]
             ]);
@@ -383,7 +384,7 @@ class InterswitchTest extends TestCase
                 "status" => true,
                 "message" => "Charge Attempted",
                 "data" => [
-                    "status" => "failed",
+                    "status" => ResponseStatus::FAILED,
                     "reference" => $merchant_reference,
                     "environment" => "live"
                 ]
@@ -558,7 +559,7 @@ class InterswitchTest extends TestCase
                 "status" => true,
                 "message" => "Charge Attempted",
                 "data" => [
-                    "status" => "success",
+                    "status" => ResponseStatus::SUCCESS,
                     "reference" => $merchant_reference,
                     "amount" => floatval($this->amount),
                     "channel" => "INTERSWITCH",
@@ -583,10 +584,7 @@ class InterswitchTest extends TestCase
         $transaction = Transaction::getMerchantTransaction($this->merchant->id, $merchant_reference);
 
         $this->assertEquals(TransactionStatus::SUCCESS, $transaction->status);
-
     }
-
-
 
     public function test_transaction_can_continue_from_pin_to_otp()
     {
@@ -663,8 +661,6 @@ class InterswitchTest extends TestCase
         $this->assertEquals(DcrProvider::INTERSWITCH, $transaction->provider);
     }
 
-
-
     public function test_transaction_can_continue_from_otp_state()
     {
 
@@ -738,7 +734,7 @@ class InterswitchTest extends TestCase
                 "status" => true,
                 "message" => "Charge Attempted",
                 "data" => [
-                    "status" => "success",
+                    "status" => ResponseStatus::SUCCESS,
                     "reference" => $merchant_reference,
                     "amount" => floatval($this->amount),
                     "channel" => "INTERSWITCH",
