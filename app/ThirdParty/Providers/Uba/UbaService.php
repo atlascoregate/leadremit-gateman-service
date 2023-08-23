@@ -24,7 +24,6 @@ class UbaService
 
     public function __construct()
     {
-
         $uba_config = config('dcr.uba');
 
         $this->clientInstance = Http::withHeaders([
@@ -39,9 +38,8 @@ class UbaService
         return $this->postRequest(self::CHARGE, $payload);
     }
 
-    public function validate($payload)
+    public function submitOtp($payload)
     {
-
         return $this->postRequest(self::VALIDATE, $payload);
     }
 
@@ -50,8 +48,5 @@ class UbaService
         return $this->getRequest(str_replace(':reference', $reference, self::QUERY));
     }
 
-    public function refund($payload)
-    {
-        return $this->postRequest(self::REFUND, $payload);
-    }
+
 }

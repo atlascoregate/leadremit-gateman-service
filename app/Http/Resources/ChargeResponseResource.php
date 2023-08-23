@@ -19,7 +19,6 @@ class ChargeResponseResource extends JsonResource
         return [
             'status'      => $this->status,
             'reference'   => $this->reference,
-            // 'message'     => $this->message,
             $this->mergeWhen(!empty($redirect_auth), ["redirect_auth_data" => new RedirectAuthResource((object) $redirect_auth)]),
             'environment' => currentEnvironment(),
 

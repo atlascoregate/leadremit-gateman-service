@@ -10,6 +10,7 @@ use App\Utilities\Utility;
 use App\Models\Transaction;
 use App\Enums\ExpectingType;
 use App\Enums\ResponseMessage;
+use App\Enums\ResponseStatus;
 use App\Enums\TransactionStatus;
 use App\Utilities\AesEncryption;
 use Illuminate\Http\JsonResponse;
@@ -206,7 +207,7 @@ class GtbGateway extends BaseProvider  implements DcrGatewayInterface
 
         return $this->ok(ResponseMessage::CHARGE_ATTEMPT, new ChargeResponseResource((object)[
             'reference' => $transaction->merchant_reference,
-            'status'    => ExpectingType::SEND_OTP
+            'status'    => ResponseStatus::SEND_OTP
         ]));
     }
 
@@ -248,7 +249,7 @@ class GtbGateway extends BaseProvider  implements DcrGatewayInterface
 
         return $this->ok(ResponseMessage::CHARGE_ATTEMPT, new ChargeResponseResource((object)[
             'reference' => $transaction->merchant_reference,
-            'status'    => "failed"
+            'status'    => ResponseStatus::FAILED
         ]));
     }
 
@@ -271,7 +272,7 @@ class GtbGateway extends BaseProvider  implements DcrGatewayInterface
 
         return $this->ok(ResponseMessage::CHARGE_ATTEMPT, new ChargeResponseResource((object)[
             'reference' => $transaction->merchant_reference,
-            'status'    => "failed"
+            'status'    => ResponseStatus::FAILED
         ]));
     }
 }
