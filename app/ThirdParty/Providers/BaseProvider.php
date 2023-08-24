@@ -1,12 +1,13 @@
 <?php
 namespace App\ThirdParty\Providers;
 
+use App\Models\Transaction;
 use App\Enums\ResponseMessage;
 use App\Enums\TransactionStatus;
-use App\Models\Transaction;
 use App\Traits\HttpResponseTrait;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Log;
+use App\Events\TransactionUpdateEvent;
 use App\Http\Resources\ChargeResponseResource;
 
 class BaseProvider {
@@ -29,6 +30,8 @@ class BaseProvider {
         $transaction->update([
             'status' => TransactionStatus::PENDING
         ]);
+
+        event(new TransactionUpdateEvent($transaction));
 
         return $this->ok(ResponseMessage::CHARGE_ATTEMPT, new ChargeResponseResource((object)[
             'reference' => $transaction->merchant_reference,
