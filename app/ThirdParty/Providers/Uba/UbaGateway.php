@@ -8,12 +8,13 @@ use App\Traits\MoneyTrait;
 use App\Enums\CurrencyType;
 use App\Models\Transaction;
 use App\Enums\ExpectingType;
-use App\Enums\ResponseMessage;
 use App\Enums\ResponseStatus;
+use App\Enums\ResponseMessage;
 use App\Enums\TransactionStatus;
 use App\Traits\HttpResponseTrait;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Log;
+use App\Events\TransactionUpdateEvent;
 use App\Interface\DcrGatewayInterface;
 use App\ThirdParty\Providers\BaseProvider;
 use App\Http\Resources\TransactionResource;
@@ -163,6 +164,8 @@ class UbaGateway extends BaseProvider implements DcrGatewayInterface
             "status"    => TransactionStatus::PROCESSING
         ]);
 
+        event(new TransactionUpdateEvent($transaction));
+
         return $this->ok(ResponseMessage::CHARGE_ATTEMPT, new ChargeResponseResource((object)[
             'reference' => $transaction->merchant_reference,
             'status'    => ResponseStatus::SEND_OTP
@@ -193,6 +196,8 @@ class UbaGateway extends BaseProvider implements DcrGatewayInterface
             "gateway_message" => $message
         ]);
 
+        event(new TransactionUpdateEvent($transaction));
+
         return $this->ok(ResponseMessage::CHARGE_ATTEMPT, new ChargeResponseResource((object)[
             'reference' => $transaction->merchant_reference,
             'status'    => ResponseStatus::FAILED
@@ -214,6 +219,8 @@ class UbaGateway extends BaseProvider implements DcrGatewayInterface
             "gateway_message" => $httpRespData->response->response_message ?? null,
             "expecting"       => null
         ]);
+
+        event(new TransactionUpdateEvent($transaction));
 
         return $this->ok(ResponseMessage::CHARGE_ATTEMPT, new TransactionResource($transaction));
     }
