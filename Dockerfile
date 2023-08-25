@@ -1,33 +1,33 @@
-FROM php:8.1-apache
+FROM php:8.2-fpm-alpine
 
+WORKDIR /var/www
 
-RUN apt-get update && apt-get install -y \
-    curl \
-    libpng-dev \
-    libonig-dev \
-    libxml2-dev \
-    zlib1g-dev \
-    libzip-dev \
-    nano\
-    zip \
-    unzip 
+ADD https://github.com/mlocati/docker-php-extension-installer/releases/latest/download/install-php-extensions /usr/local/bin/
 
-# Add and Enable PHP-PDO Extenstions
-RUN docker-php-ext-install pdo_mysql mbstring exif pcntl bcmath gd
-RUN docker-php-ext-install mysqli pdo pdo_mysql
-RUN docker-php-ext-install zip
-RUN docker-php-ext-install bcmath
-RUN docker-php-ext-enable pdo_mysql
+RUN set -xe \
+    && apk --update add --no-cache nginx \
+    && apk add --no-cache supervisor \
+    && apk add --no-cache curl \
+    && curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer \
+    && chmod +x /usr/local/bin/install-php-extensions \
+    && sync \
+    && install-php-extensions pdo_mysql zip exif pcntl sockets memcached
 
-WORKDIR /var/www/html
+# RUN usermod -u 1000 www-data && groupmod -g 1000 www-data
 
-RUN chown -R www-data:www-data /var/www 
-RUN chmod 755 /var/www
+COPY --chown=www-data:www-data . /var/www
 
-RUN sed -i '/<Directory \/var\/www\/>/,/<\/Directory>/ s/AllowOverride None/AllowOverride All/' /etc/apache2/apache2.conf
+RUN set -xe \
+    && cp docker/nginx.conf /etc/nginx/http.d/default.conf \
+    && cp docker/supervisor.conf /etc/supervisord.conf \
+    && cp docker/php.ini /usr/local/etc/php/conf.d/app.ini \
+    && cp run.sh /usr/bin/run.sh \
+    && chown -R www-data:www-data storage \
+    && chmod -R g+rw storage \
+    && composer install \
+    && chmod a+x /usr/bin/run.sh 
 
-RUN a2enmod rewrite
+# RUN chown -R www-data:www-data /var/www
 
-RUN curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
-
-RUN service apache2 restart
+EXPOSE 80
+ENTRYPOINT ["sh", "/usr/bin/run.sh"]
