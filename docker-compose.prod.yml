@@ -1,18 +1,27 @@
-version: '3.8'
-
+version: "3.8"
 services:
-  gateman-core:
-    container_name: gateman-core
+
+  gateman:
     build:
       context: .
-      dockerfile: Dockerfile
-    restart: always
+    restart: unless-stopped
+    tty: true
+    container_name: gateman
     ports:
-      - '5589:80'
+      - "${APP_PORT:-8080}:80"
     volumes:
-      - ./:/var/www/html
-      - ./apache/default.conf:/etc/apache2/sites-enabled/000-default.conf
-  
+      - ./:/var/www
+    networks:
+      - gateman
+
   java.gtb-encryption:
     image: 'majiri/gtb_java_encryption'
-    restart: always
+    ports:
+        - '${GTB_JAVA_PORT:-8080}:8080'
+    networks:
+        - gateman
+
+
+networks:
+  gateman:
+    driver: bridge
