@@ -54,8 +54,6 @@ class SendSlackNotification implements ShouldQueue
         $statusEmoji = $this->getStatusEmoji($transaction->status);
         $statusTitle = $this->getStatusTitle($transaction->status);
 
-        $statusName = TransactionStatus::getTextValue($transaction->status); 
-
         return [
             "blocks" => [
                 [
@@ -66,7 +64,7 @@ class SendSlackNotification implements ShouldQueue
                             "> *MERCHANT:* {$this->getCachedMerchantName($transaction->merchant_id)} \n" .
                             "> *AMOUNT:* {$transaction->currency} {$transaction->amount} \n" .
                             "> *REFERENCE:* {$transaction->reference} \n" .
-                            "> *STATUS:* {$statusName} \n" .
+                            "> *STATUS:* {$transaction->status} \n" .
                             "> *CHANNEL:* {$transaction->provider} \n" .
                             "> *CREATED:* {$transaction->created_at} \n" .
                             "> *UPDATED:* {$transaction->updated_at} \n" .

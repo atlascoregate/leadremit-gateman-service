@@ -90,7 +90,7 @@ class RefundController extends Controller
             'amount'             =>  -$this->toNgBaseAmt($refundResponse['refund_transaction']['amount']),
             'metadata'           => json_decode($refundResponse['refund_transaction']['metadata']),
             'parent_transaction' => [
-                'status'         => TransactionStatus::getTextValue($transaction->status),
+                'status'         => $transaction->status,
                 'reference'      => $transaction->merchant_reference,
                 'amount'         => $this->toNgBaseAmt($transaction->amount),
                 'metadata'       => json_decode($transaction->metadata)
