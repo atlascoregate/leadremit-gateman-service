@@ -4,20 +4,22 @@ namespace App\ThirdParty\Providers\Gtb;
 
 use App\Traits\HashTrait;
 use App\Enums\DcrProvider;
-use App\Enums\ErrorMessage;
 use App\Traits\MoneyTrait;
 use App\Utilities\Utility;
+use App\Enums\ErrorMessage;
 use App\Models\Transaction;
 use App\Enums\ExpectingType;
+use App\Enums\ResponseStatus;
 use App\Enums\ResponseMessage;
 use App\Enums\TransactionStatus;
 use App\Utilities\AesEncryption;
 use Illuminate\Http\JsonResponse;
 use App\Exceptions\CustomException;
 use Illuminate\Support\Facades\Log;
+use App\Events\TransactionUpdateEvent;
 use App\Interface\DcrGatewayInterface;
-use App\ThirdParty\Providers\BaseProvider;
 
+use App\ThirdParty\Providers\BaseProvider;
 use App\Http\Resources\TransactionResource;
 use App\Http\Resources\ChargeResponseResource;
 
@@ -204,9 +206,11 @@ class GtbGateway extends BaseProvider  implements DcrGatewayInterface
             "gateway_message" => $message
         ]);
 
+        event(new TransactionUpdateEvent($transaction));
+
         return $this->ok(ResponseMessage::CHARGE_ATTEMPT, new ChargeResponseResource((object)[
             'reference' => $transaction->merchant_reference,
-            'status'    => ExpectingType::SEND_OTP
+            'status'    => ResponseStatus::SEND_OTP
         ]));
     }
 
@@ -227,6 +231,8 @@ class GtbGateway extends BaseProvider  implements DcrGatewayInterface
             "expecting"       => null
         ]);
 
+        event(new TransactionUpdateEvent($transaction));
+
         return $this->ok(ResponseMessage::CHARGE_ATTEMPT, new TransactionResource($transaction));
     }
 
@@ -246,9 +252,11 @@ class GtbGateway extends BaseProvider  implements DcrGatewayInterface
             "gateway_message" => ""
         ]);
 
+        event(new TransactionUpdateEvent($transaction));
+
         return $this->ok(ResponseMessage::CHARGE_ATTEMPT, new ChargeResponseResource((object)[
             'reference' => $transaction->merchant_reference,
-            'status'    => "failed"
+            'status'    => ResponseStatus::FAILED
         ]));
     }
 
@@ -269,9 +277,11 @@ class GtbGateway extends BaseProvider  implements DcrGatewayInterface
             "expecting"       => null
         ]);
 
+        event(new TransactionUpdateEvent($transaction));
+
         return $this->ok(ResponseMessage::CHARGE_ATTEMPT, new ChargeResponseResource((object)[
             'reference' => $transaction->merchant_reference,
-            'status'    => "failed"
+            'status'    => ResponseStatus::FAILED
         ]));
     }
 }

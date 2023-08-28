@@ -11,6 +11,7 @@ use App\Enums\CurrencyType;
 use App\Models\Transaction;
 use App\Enums\ChannelStatus;
 use App\Enums\ExpectingType;
+use App\Enums\ResponseStatus;
 use App\Enums\TransactionType;
 use App\Enums\TransactionStatus;
 use App\Utilities\AesEncryption;
@@ -66,7 +67,7 @@ class PaystackTest extends TestCase
                 "status" => true,
                 "message" => "Charge Attempted",
                 "data" => [
-                    "status" => "success",
+                    "status" => ResponseStatus::SUCCESS,
                     "reference" => $merchant_reference,
                     "amount" => $this->amount,
                     "message" => null,
@@ -84,7 +85,7 @@ class PaystackTest extends TestCase
                 "status" => true,
                 "message" => "Charge Attempted",
                 "data" => [
-                    "status" => "success",
+                    "status" => ResponseStatus::SUCCESS,
                     "reference" => strval($merchant_reference),
                     "amount" => $this->amount,
                     "channel" => "PAYSTACK",
@@ -132,7 +133,7 @@ class PaystackTest extends TestCase
                 "status" => false,
                 "message" => "Charge Attempted",
                 "data" => [
-                    "status" => "failed",
+                    "status" => ResponseStatus::FAILED,
                     "reference" => $merchant_reference,
                     "message" => "Expired card",
                 ]
@@ -148,7 +149,7 @@ class PaystackTest extends TestCase
                 "status" => true,
                 "message" => "Charge Attempted",
                 "data" => [
-                    "status" => "failed",
+                    "status" => ResponseStatus::FAILED,
                     "reference" => $merchant_reference
                 ]
             ]);
@@ -277,7 +278,7 @@ class PaystackTest extends TestCase
                 "status" => true,
                 "message" => "Charge Attempted",
                 "data" => [
-                    "status" => "success",
+                    "status" => ResponseStatus::SUCCESS,
                     "reference" => $reference,
                     "amount" => $this->amount,
                     "message" => null,
@@ -299,7 +300,7 @@ class PaystackTest extends TestCase
                 "status" => true,
                 "message" => "Charge Attempted",
                 "data" => [
-                    "status" => "success",
+                    "status" => ResponseStatus::SUCCESS,
                     "reference" => $merchant_reference,
                     "amount" => floatval($this->amount),
                     "channel" => DcrProvider::PAYSTACK,
@@ -420,7 +421,7 @@ class PaystackTest extends TestCase
                 "status" => true,
                 "message" => "Charge Attempted",
                 "data" => [
-                    "status" => "success",
+                    "status" => ResponseStatus::SUCCESS,
                     "reference" => $reference,
                     "amount" => $this->amount,
                     "message" => null,
@@ -442,7 +443,7 @@ class PaystackTest extends TestCase
                 "status" => true,
                 "message" => "Charge Attempted",
                 "data" => [
-                    "status" => "success",
+                    "status" => ResponseStatus::SUCCESS,
                     "reference" => $merchant_reference,
                     "amount" => floatval($this->amount),
                     "channel" => DcrProvider::PAYSTACK,
@@ -507,7 +508,7 @@ class PaystackTest extends TestCase
                 "status" => true,
                 "message" => "Charge Attempted",
                 "data" => [
-                    "status"    => "success",
+                    "status"    => ResponseStatus::SUCCESS,
                     "reference" => $reference,
                     "amount"    => $this->amount,
                     "message"   => null,
@@ -527,7 +528,7 @@ class PaystackTest extends TestCase
                 "status" => true,
                 "message" => "Charge Attempted",
                 "data" => [
-                    "status" => "success",
+                    "status" => ResponseStatus::SUCCESS,
                     "reference" => $merchant_reference,
                     "amount" => $this->amount,
                     "channel" => "PAYSTACK",
@@ -604,7 +605,7 @@ class PaystackTest extends TestCase
                 "status" => true,
                 "message" => "Charge Attempted",
                 "data" => [
-                    "status" => "failed",
+                    "status" => ResponseStatus::FAILED,
                     "reference" => $merchant_reference,
                     "environment" => "live"
                 ]
@@ -616,6 +617,4 @@ class PaystackTest extends TestCase
         $this->assertEquals(null, $transaction->identifier_ref);
         $this->assertEquals(ExpectingType::REDIRECT_AUTH, $transaction->expecting);
     }
-
-
 }

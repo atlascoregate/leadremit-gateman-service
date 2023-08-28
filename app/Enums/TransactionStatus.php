@@ -11,6 +11,7 @@ class TransactionStatus
     const SUCCESS      = 3; // Final status of request
     const FAILED       = 4; // Final status of request
     const ABANDONED    = 5; // Final status of request
+    const PENDING      = 6; // Transaction awaits requering and verification
 
     /**
      * Returns the text representation of constants

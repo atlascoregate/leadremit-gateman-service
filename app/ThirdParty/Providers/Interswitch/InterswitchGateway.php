@@ -9,12 +9,14 @@ use App\Enums\CurrencyType;
 use App\Enums\ErrorMessage;
 use App\Models\Transaction;
 use App\Enums\ExpectingType;
+use App\Enums\ResponseStatus;
 use App\Enums\ResponseMessage;
 use App\Enums\TransactionStatus;
 use App\Utilities\AesEncryption;
 use App\Traits\HttpResponseTrait;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Log;
+use App\Events\TransactionUpdateEvent;
 use App\Interface\DcrGatewayInterface;
 use App\ThirdParty\Providers\BaseProvider;
 use App\Http\Resources\TransactionResource;
@@ -119,9 +121,11 @@ class InterswitchGateway extends BaseProvider implements DcrGatewayInterface
                 'gateway_message' => $this->extractInterswitchErrorMessage($chargeResp)
             ]);
 
+            event(new TransactionUpdateEvent($transaction));
+
             return $this->ok(ResponseMessage::CHARGE_ATTEMPT, new ChargeResponseResource((object)[
                 'reference' => $transaction->merchant_reference,
-                'status'    => "failed"
+                'status'    => ResponseStatus::FAILED
             ]));
         }
 
@@ -191,20 +195,19 @@ class InterswitchGateway extends BaseProvider implements DcrGatewayInterface
 
         // Bad Code
         if (!$this->isOkHttpCode($verifyResp->status())) {
-            
-            return $this->transactionHasFailed($transaction, $verifyResp);
 
+            return $this->transactionHasFailed($transaction, $verifyResp);
         }
 
         $verifyResp = json_decode($verifyResp->body());
 
         // Transaction is successful
         if (isset($verifyResp->transactionIdentifier) && isset($verifyResp->amount)) {
-            
+
             return $this->transactionIsSuccessful($transaction, $verifyResp);
         }
 
-        Log::error(sprintf("[%s]::Transaction %s contains unactionable response ",$transaction->provider, $transaction->uuid));
+        Log::error(sprintf("[%s]::Transaction %s contains unactionable response ", $transaction->provider, $transaction->uuid));
 
         return $this->transactionHasFailed($transaction, $verifyResp);
     }
@@ -216,15 +219,17 @@ class InterswitchGateway extends BaseProvider implements DcrGatewayInterface
      */
     private function transactionRequiresPin(Transaction $transaction): JsonResponse
     {
-
         $transaction->update([
             "status"     => TransactionStatus::PROCESSING,
-            "expecting"  => ExpectingType::SEND_PIN
+            "expecting"  => ExpectingType::SEND_PIN,
+            "reference"  => $this->makeReference() // regenerate reference when transaction requires pin
         ]);
 
+        event(new TransactionUpdateEvent($transaction));
+
         return $this->ok(ResponseMessage::CHARGE_ATTEMPT, new ChargeResponseResource((object)[
-            'reference' => $transaction->merchant_reference,
-            'status'    => ExpectingType::SEND_PIN
+            'reference'  => $transaction->merchant_reference,
+            'status'     => ExpectingType::SEND_PIN,
         ]));
     }
 
@@ -238,13 +243,16 @@ class InterswitchGateway extends BaseProvider implements DcrGatewayInterface
         Log::debug(sprintf("[%s]::Transaction with UUID %s requires OTP to proceed.", $transaction->provider, $transaction->uuid));
 
         $transaction->update([
+            "status"         => TransactionStatus::PROCESSING,
             "expecting"      => ExpectingType::SEND_OTP,
             "identifier_ref" => $httpResp->paymentId
         ]);
 
+        event(new TransactionUpdateEvent($transaction));
+
         return $this->ok(ResponseMessage::CHARGE_ATTEMPT, new ChargeResponseResource((object)[
             'reference' => $transaction->merchant_reference,
-            'status'    => ExpectingType::SEND_OTP
+            'status'    => ResponseStatus::SEND_OTP
         ]));
     }
 
@@ -263,6 +271,8 @@ class InterswitchGateway extends BaseProvider implements DcrGatewayInterface
             "gateway_message" => $httpResp->message ?? null,
             "expecting"       => null
         ]);
+
+        event(new TransactionUpdateEvent($transaction));
 
         return $this->ok(ResponseMessage::CHARGE_ATTEMPT, new TransactionResource($transaction));
     }
@@ -283,9 +293,11 @@ class InterswitchGateway extends BaseProvider implements DcrGatewayInterface
             "gateway_message" => $this->extractInterswitchErrorMessage($httpResp)
         ]);
 
+        event(new TransactionUpdateEvent($transaction));
+
         return $this->ok(ResponseMessage::CHARGE_ATTEMPT, new ChargeResponseResource((object)[
             'reference' => $transaction->merchant_reference,
-            'status'    => "failed"
+            'status'    => ResponseStatus::FAILED
         ]));
     }
 
@@ -311,9 +323,11 @@ class InterswitchGateway extends BaseProvider implements DcrGatewayInterface
             'local_metadata' => json_encode($newLocalMetaData)
         ]);
 
+        event(new TransactionUpdateEvent($transaction));
+
         return $this->ok(ResponseMessage::CHARGE_ATTEMPT, new ChargeResponseResource((object)[
             'reference' => $transaction->merchant_reference,
-            'status'    => ExpectingType::REDIRECT_AUTH,
+            'status'    => ResponseStatus::SECURE_3DS,
             'message'   => ResponseMessage::SECURE_3DS,
             'require_auth' => [
                 "url"   => $httpResp->ACSUrl,

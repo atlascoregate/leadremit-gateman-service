@@ -11,6 +11,7 @@ use App\Enums\CurrencyType;
 use App\Models\Transaction;
 use App\Enums\ChannelStatus;
 use App\Enums\ExpectingType;
+use App\Enums\ResponseStatus;
 use App\Enums\ResponseMessage;
 use App\Enums\TransactionType;
 use App\Enums\TransactionStatus;
@@ -90,7 +91,7 @@ class GtbTest extends TestCase
                 "status" => true,
                 "message" => ResponseMessage::CHARGE_ATTEMPT,
                 "data" => [
-                    "status" => ExpectingType::SEND_OTP,
+                    "status" => ResponseStatus::SEND_OTP,
                     "reference" => strval($merchant_reference)
                 ]
             ]);
@@ -135,7 +136,7 @@ class GtbTest extends TestCase
                 "status" => true,
                 "message" => ResponseMessage::CHARGE_ATTEMPT,
                 "data" => [
-                    "status" => "failed",
+                    "status" => ResponseStatus::FAILED,
                     "reference" => strval($merchant_reference)
                 ]
             ]);
@@ -180,7 +181,7 @@ class GtbTest extends TestCase
                 "status" => true,
                 "message" => ResponseMessage::CHARGE_ATTEMPT,
                 "data" => [
-                    "status" => "failed",
+                    "status" => ResponseStatus::FAILED,
                     "reference" => strval($merchant_reference)
                 ]
             ]);
@@ -255,7 +256,7 @@ class GtbTest extends TestCase
                 "status" => true,
                 "message" => ResponseMessage::CHARGE_ATTEMPT,
                 "data" => [
-                    "status" => "success",
+                    "status" => ResponseStatus::SUCCESS,
                     "reference" => $merchant_reference,
                     "amount" => floatval($this->amount),
                     "channel" => DcrProvider::GTB,
@@ -341,7 +342,7 @@ class GtbTest extends TestCase
                 "status" => true,
                 "message" => ResponseMessage::CHARGE_ATTEMPT,
                 "data" => [
-                    "status" => "failed",
+                    "status" => ResponseStatus::FAILED,
                     "reference" => $merchant_reference,
                 ]
             ]);
@@ -416,7 +417,7 @@ class GtbTest extends TestCase
                 "status" => true,
                 "message" => ResponseMessage::CHARGE_ATTEMPT,
                 "data" => [
-                    "status" => "failed",
+                    "status" => ResponseStatus::FAILED,
                     "reference" => $merchant_reference,
                 ]
             ]);
