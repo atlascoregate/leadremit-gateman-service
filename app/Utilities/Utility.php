@@ -9,8 +9,8 @@ use Illuminate\Support\Facades\Log;
 
 class Utility
 {
-    const POSSIBLE_SECURED_KEY = [
-        "pin", "cvv", "pan", "number"
+    const POSSIBLE_SECURED_KEYS = [
+        "pin", "cvv", "pan"
     ];
 
     /**
@@ -59,7 +59,7 @@ class Utility
             if (is_array($value)) {
                 self::stripSensitiveData($value);
             } else {
-                if (in_array($key, self::POSSIBLE_SECURED_KEY)) {
+                if (in_array($key, self::POSSIBLE_SECURED_KEYS)) {
                     $data[$key] = "********";
                 }
             }

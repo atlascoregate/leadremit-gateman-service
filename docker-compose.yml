@@ -74,7 +74,7 @@ services:
             timeout: 5s
 networks:
     sail:
-        name: uniswitch
+        name: sare-network
 volumes:
     sail-pgsql:
         driver: local
