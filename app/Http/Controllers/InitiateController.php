@@ -98,6 +98,7 @@ class InitiateController extends Controller
             'type'               => TransactionType::COLLECTION,
             'status'             => TransactionStatus::INITIATED,
             'narration'          => $request->narration,
+            'merchant_customer'  => $request->merchant_customer,
             'card_issuer'        => $cardInfo['card_issuer'],
             'card_brand'         => $cardInfo['card_brand'],
             'card_type'          => $cardInfo['card_type'],
