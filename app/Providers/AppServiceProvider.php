@@ -29,10 +29,6 @@ class AppServiceProvider extends ServiceProvider
             return new SubmitPinController(new ProviderFactory);
         });
 
-        $this->app->singleton(SubmitPhoneController::class, function ($app) {
-            return new SubmitPhoneController(new ProviderFactory);
-        });
-
         $this->app->singleton(RedirectAuthController::class, function ($app) {
             return new RedirectAuthController(new ProviderFactory);
         });

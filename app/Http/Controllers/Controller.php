@@ -11,8 +11,4 @@ class Controller extends BaseController
 {
     use AuthorizesRequests, ValidatesRequests, HttpResponseTrait;
 
-    public function __construct()
-    {
-        $this->middleware('api.logger');
-    }
 }
