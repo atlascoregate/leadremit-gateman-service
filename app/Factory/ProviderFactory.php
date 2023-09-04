@@ -35,7 +35,7 @@ class ProviderFactory
     protected string $verveBrandHandler = DcrProvider::INTERSWITCH;
 
     /**
-     * Handles transactions in test mode 
+     * Handles transactions in Test/Sandbox mode 
      * @var string testModeHandler
      */
     protected string $testModeHandler = DcrProvider::PAYSTACK;
