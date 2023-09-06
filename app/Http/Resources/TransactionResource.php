@@ -21,7 +21,7 @@ class TransactionResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            'status'          => TransactionStatus::getTextValue($this->status),
+            'status'          => $this->status,
             'reference'       => $this->merchant_reference,
             'amount'          => $this->amount,
             'channel'         => $this->provider,

@@ -24,7 +24,7 @@ trait HttpRequestHelperTrait
 
             $response = $this->clientInstance->post($url, $data);
 
-            $log && event(new RpcCall(get_class($this), $url, 'POST', $response->json(), $response->status(), $data));
+            $log && event(new RpcCall(get_class($this), $url, 'POST', $response->body(), $response->status(), $data));
 
             return $response;
         } catch (ConnectionException $th) {

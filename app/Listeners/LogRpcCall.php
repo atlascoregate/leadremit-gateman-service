@@ -3,15 +3,27 @@
 namespace App\Listeners;
 
 use App\Models\ApiLog;
-use App\Models\RpcLog;
 use App\Events\RpcCall;
 use App\Utilities\Utility;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Contracts\Queue\ShouldQueue;
 
-class LogRpcCall
+class LogRpcCall implements ShouldQueue
 {
+
+    /**
+     * The name of the connection the job should be sent to.
+     *
+     * @var string|null
+     */
+    public $connection = 'redis';
+
+    /**
+     * The name of the queue the job should be sent to.
+     *
+     * @var string|null
+     */
+    public $queue = 'listeners';
 
     /**
      * Handle the event.
@@ -34,7 +46,7 @@ class LogRpcCall
 
     public function stripSensitiveInfo($request)
     {
-        $possible_words = Utility::POSSIBLE_SECURED_KEY;
+        $possible_words = Utility::POSSIBLE_SECURED_KEYS;
 
         foreach ($possible_words as $sensitive_key) {
             $request = Utility::redactSensitiveDataDeep($request, $sensitive_key);

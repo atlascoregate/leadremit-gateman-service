@@ -29,11 +29,33 @@ class SendSlackNotification implements ShouldQueue
     public $queue = 'listeners';
 
     /**
-     * The time (seconds) before the job should be processed.
+     * The number of times the job may be attempted.
      *
      * @var int
      */
-    public $delay = 10;
+    public $tries = 1;
+
+    /**
+     * The number of seconds the job can run before timing out.
+     *
+     * @var int
+     */
+    public $timeout = 10;
+
+    /**
+     * Indicate if the job should be marked as failed on timeout.
+     *
+     * @var bool
+     */
+    public $failOnTimeout = true;
+
+    /**
+     * Determine whether the listener should be queued.
+     */
+    public function shouldQueue(TransactionUpdateEvent $event): bool
+    {
+        return !app()->environment('testing');
+    }
 
     /**
      * Handles event
@@ -49,12 +71,14 @@ class SendSlackNotification implements ShouldQueue
         $this->sendSlackNotification($message);
     }
 
+
+
     private function generateSlackMessage(Transaction $transaction): array
     {
         $statusEmoji = $this->getStatusEmoji($transaction->status);
         $statusTitle = $this->getStatusTitle($transaction->status);
 
-        $statusName = TransactionStatus::getTextValue($transaction->status); 
+        $amount = number_format($transaction->amount);
 
         return [
             "blocks" => [
@@ -64,9 +88,10 @@ class SendSlackNotification implements ShouldQueue
                         "type" => "mrkdwn",
                         "text" => "*{$statusTitle}* \n" .
                             "> *MERCHANT:* {$this->getCachedMerchantName($transaction->merchant_id)} \n" .
-                            "> *AMOUNT:* {$transaction->currency} {$transaction->amount} \n" .
+                            "> *MERCHANT CUSTOMER:* {$transaction->merchant_customer} \n" .
+                            "> *AMOUNT:* {$transaction->currency} {$amount} \n" .
                             "> *REFERENCE:* {$transaction->reference} \n" .
-                            "> *STATUS:* {$statusName} \n" .
+                            "> *STATUS:* {$transaction->status} \n" .
                             "> *CHANNEL:* {$transaction->provider} \n" .
                             "> *CREATED:* {$transaction->created_at} \n" .
                             "> *UPDATED:* {$transaction->updated_at} \n" .
@@ -79,7 +104,7 @@ class SendSlackNotification implements ShouldQueue
         ];
     }
 
-    private function getStatusEmoji(int $status): string
+    private function getStatusEmoji(string $status): string
     {
         return match ($status) {
             TransactionStatus::INITIATED  => "☑️",
@@ -91,7 +116,7 @@ class SendSlackNotification implements ShouldQueue
         };
     }
 
-    private function getStatusTitle(int $status): string
+    private function getStatusTitle(string $status): string
     {
         return match ($status) {
             TransactionStatus::INITIATED  => "New Transaction Initiated",
@@ -105,13 +130,11 @@ class SendSlackNotification implements ShouldQueue
 
     private function sendSlackNotification(array $message): void
     {
-        if (!app()->environment('testing')) {
-            try {
-                $slack = new Slack(config('slack.url'), $message);
-                $slack->run();
-            } catch (\Exception $e) {
-                Log::error("Error sending Slack notification: " . $e->getMessage());
-            }
+        try {
+            $slack = new Slack(config('slack.url'), $message);
+            $slack->run();
+        } catch (\Exception $e) {
+            Log::error("Error sending Slack notification: " . $e->getMessage());
         }
     }
 
