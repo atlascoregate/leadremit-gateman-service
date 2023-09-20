@@ -31,6 +31,15 @@ class ChannelSeeder extends Seeder
                 "stop_range"  => 0,
                 "is_default"  => false
             ],
+            [
+                "name"        => DcrProvider::UBA,
+                "currency"    => CurrencyType::NIGERIA,
+                "status"      => ChannelStatus::ACTIVE,
+                "type"        => ChannelType::BANK,
+                "start_range" => 0,
+                "stop_range"  => 0,
+                "is_default"  => false
+            ],
 
             // Generic 
             [
@@ -39,17 +48,17 @@ class ChannelSeeder extends Seeder
                 "status"      => ChannelStatus::ACTIVE,
                 "type"        => ChannelType::GENERIC,
                 "start_range" => 0,
-                "stop_range"  => 10000,
-                "is_default"  => true
+                "stop_range"  => 0,
+                "is_default"  => false
             ],
             [
                 "name"        => DcrProvider::INTERSWITCH,
                 "currency"    => CurrencyType::NIGERIA,
                 "status"      => ChannelStatus::ACTIVE,
                 "type"        => ChannelType::GENERIC,
-                "start_range" => 10000,
-                "stop_range"  => 100000,
-                "is_default"  => false
+                "start_range" => 0,
+                "stop_range"  => 0,
+                "is_default"  => true
             ]
         ];
 
