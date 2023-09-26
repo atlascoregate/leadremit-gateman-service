@@ -197,7 +197,7 @@ class InterswitchGateway extends BaseProvider implements DcrGatewayInterface
 
         $verifyResp = $this->service->authorizeTransaction($payload);
 
-        // Bad Code
+        // Bad HTTPCode
         if (!$this->isOkHttpCode($verifyResp->status())) {
 
             return $this->transactionHasFailed($transaction, $verifyResp);
@@ -350,13 +350,14 @@ class InterswitchGateway extends BaseProvider implements DcrGatewayInterface
         $sarepayEmail = config("gateman.payment_email");
 
         $devInfo = json_decode(request()->device_information);
-
+        
         return [
             "customerId"         => $sarepayEmail,
             "amount"             => $transaction->amount,
             "transactionRef"     => $transaction->reference,
             "currency"           => CurrencyType::NIGERIA,
             "authData"           => $this->generateAuthData($transaction),
+            "callbackUrl"        => sprintf("%s/api/redirect-auth/callback", config('gateman.public_gateway')),
             "deviceInformation"  => [
                 "httpBrowserLanguage"          => $devInfo->http_browser_language,
                 "httpBrowserJavaEnabled"       => $devInfo->http_browser_java_enabled,
