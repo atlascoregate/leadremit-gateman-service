@@ -170,7 +170,7 @@ class PaystackGateway  extends BaseProvider implements DcrGatewayInterface
 
         $submitResp = json_decode($submitResp->body());
 
-        if (!$submitResp->status) {
+        if (!isset($submitResp->status) || !$submitResp->status) {
 
             $errorMessage = isset($submitResp->data->message) ? $submitResp->data->message : $submitResp->message;
 
@@ -296,24 +296,11 @@ class PaystackGateway  extends BaseProvider implements DcrGatewayInterface
 
         $errorMessage = isset($verifyResp->data->message) ? $verifyResp->data->message : $verifyResp->message;
 
-        if (!$verifyResp->status) {
+        if (!$verifyResp->status || ($verifyResp->data->status !== PaystackConstants::SUCCESS)) {
 
             Log::debug(sprintf("Transaction with UUID %s redirect auth verification failed. Reason: \n %s", $transaction->uuid, $errorMessage));
 
-            return $this->ok(ResponseMessage::CHARGE_ATTEMPT, new ChargeResponseResource((object)[
-                'reference' => $transaction->merchant_reference,
-                'status'    => ResponseStatus::FAILED,
-                'message'   => $errorMessage
-            ]));
-        }
-
-        if ($verifyResp->data->status !== PaystackConstants::SUCCESS) {
-
-            return $this->ok(ResponseMessage::CHARGE_ATTEMPT, new ChargeResponseResource((object)[
-                'reference' => $transaction->merchant_reference,
-                'status'    => ResponseStatus::FAILED,
-                'message'   => $errorMessage
-            ]));
+            return $this->transactionHasFailed($transaction, $errorMessage);
         }
 
         Log::debug(sprintf("Transaction with UUID %s is successful.", $transaction->uuid));
@@ -323,6 +310,8 @@ class PaystackGateway  extends BaseProvider implements DcrGatewayInterface
         $transaction->expecting       = null;
         $transaction->local_metadata  = null;
         $transaction->save();
+
+        event(new TransactionUpdateEvent($transaction));
 
         return $this->ok(ResponseMessage::CHARGE_ATTEMPT, new TransactionResource($transaction));
     }

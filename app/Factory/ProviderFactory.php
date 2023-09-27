@@ -38,12 +38,17 @@ class ProviderFactory
      * Handles transactions in Test/Sandbox mode 
      * @var string testModeHandler
      */
-    protected string $testModeHandler = DcrProvider::PAYSTACK;
+    protected string $testModeHandler;
 
     /**
      * Class to handle the transaction
      */
     protected $resolvedClass;
+
+    public function __construct()
+    {
+        $this->testModeHandler = config('gateman.testing_provider');
+    }
 
     /**
      * Returns the resolved card data
@@ -77,6 +82,22 @@ class ProviderFactory
      */
     public function resolve(string $bin, float $amount): self
     {
+        if (!isProductionInstance()) {
+
+            $this->cardData = [
+                "country" => "NIGERIA",
+                "card_country_code" => "NG",
+                "card_brand" => "MASTERCARD",
+                "card_issuer" => "Test Bank",
+                "valid" => true,
+                "card_type" => "DEBIT",
+            ];
+
+            $this->resolvedClass = $this->resolveFromProvider($this->testModeHandler);
+
+            return $this;
+        }
+
         $this->amount = $amount;
 
         $cardData = $this->fetchBinData($bin);
@@ -84,14 +105,6 @@ class ProviderFactory
         is_null($cardData) && __error(sprintf("Unable to resolve card - %s", $bin), 500);
 
         $this->cardData = $cardData;
-
-        // Check testing mode
-        if (!isProductionInstance()) {
-
-            $this->resolvedClass = $this->resolveFromProvider($this->testModeHandler);
-
-            return $this;
-        }
 
         // Handle Verve cards with interswitch provider 
         if ($cardData['card_brand'] === CardBrand::VERVE) {
@@ -247,5 +260,4 @@ class ProviderFactory
     {
         return Channel::whereName($channelName)->whereStatus(ChannelStatus::ACTIVE)->exists();
     }
-
 }

@@ -9,6 +9,7 @@ use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use App\Traits\HttpRequestHelperTrait;
 use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\ConnectionException;
 
 class InterswitchService
 {
@@ -18,7 +19,7 @@ class InterswitchService
 
     const CHARGE = '/api/v3/purchases';
 
-    const REQUERY = '/collections/api/v1/gettransaction.json?merchantCode=%s&transactionReference=%s&amount=%s /';
+    const REQUERY = '/collections/api/v1/gettransaction.json?merchantCode=%s&transactionReference=%s&amount=%s';
 
     const AUTHORIZE_TRANSACTION = '/api/v3/purchases/otps/auths';
 
@@ -35,33 +36,47 @@ class InterswitchService
 
         $authorization = base64_encode(sprintf("%s:%s", $client_id, $client_secret));
 
-        $authTokenResp = Http::withHeaders([
-            'Authorization' => sprintf("Basic %s", $authorization)
-        ])
-            ->baseUrl($token_base_url)
-            ->asForm()
-            ->post(SELF::OAUTH_TOKEN, [
-                'grant_type' => 'client_credentials',
-            ]);
+        try {
 
-        if ($authTokenResp->status() !== 200) {
+            $authTokenResp = Http::withHeaders([
+                'Authorization' => sprintf("Basic %s", $authorization)
+            ])
+                ->baseUrl($token_base_url)
+                ->asForm()
+                ->post(SELF::OAUTH_TOKEN, [
+                    'grant_type' => 'client_credentials',
+                ]);
 
-            Log::error(sprintf("Unable to get access_token for interswitch transaction. HTTP Response: %s", $authTokenResp->body()));
+            if ($authTokenResp->status() !== 200) {
+
+                Log::error(sprintf("Unable to get access_token for interswitch transaction. HTTP Response: %s", $authTokenResp->body()));
+
+                __error(ErrorMessage::PROCESSING_ERROR, 500);
+            }
+
+            $authTokenResp = json_decode($authTokenResp->body());
+
+            $accessToken = $authTokenResp->access_token;
+
+            Log::debug(sprintf("[INTERSWITCH]::Token generated successfully."));
+
+
+            $this->clientInstance = Http::withHeaders([
+                "Content-Type"  => "application/json",
+                "accept"        => "application/json",
+                "cache-control" => "no-cache"
+            ])
+                ->withToken($accessToken)
+                ->baseUrl($base_url);
+
+            
+        } catch (ConnectionException $th) {
+
+            Log::error(sprintf("[INTERSWITCH]::Unable to establish connection for token generation"));
 
             __error(ErrorMessage::PROCESSING_ERROR, 500);
         }
 
-        $authTokenResp = json_decode($authTokenResp->body());
-
-        $accessToken = $authTokenResp->access_token;
-
-        $this->clientInstance = Http::withHeaders([
-            "Content-Type"  => "application/json",
-            "accept"        => "application/json",
-            "cache-control" => "no-cache"
-        ])
-            ->withToken($accessToken)
-            ->baseUrl($base_url);
     }
 
     /**

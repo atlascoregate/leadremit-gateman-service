@@ -30,6 +30,8 @@ class RedirectAuthController extends Controller
      */
     public function __invoke(RedirectAuthVerificationRequest $request): JsonResponse
     {
+        Log::debug(sprintf("Recieved 3ds transaction verification request for reference  %s.", $request->reference));
+
         $transaction = Transaction::getMerchantTransaction($request->merchant_id, $request->reference);
 
         $this->ensureTransactionProcessing($transaction);

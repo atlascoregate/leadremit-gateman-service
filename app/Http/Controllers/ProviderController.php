@@ -7,6 +7,7 @@ use App\Factory\ProviderFactory;
 use Illuminate\Http\JsonResponse;
 use App\Http\Requests\GetProviderRequest;
 use App\Traits\HttpResponseTrait;
+use Illuminate\Support\Facades\Log;
 
 class ProviderController extends Controller
 {
@@ -21,6 +22,7 @@ class ProviderController extends Controller
      */
     public function __invoke(GetProviderRequest $request): JsonResponse
     {
+        Log::info(sprintf("Querying provider for BIN: %s", $request->bin));
 
         $factory = new ProviderFactory();
 
@@ -29,6 +31,8 @@ class ProviderController extends Controller
         $handlerInstance = $factory->getResolvedClassInstance();
 
         $handlerName = $handlerInstance->getProviderName();
+
+        Log::info(sprintf("Provider resolved as %s", $handlerName));
 
         return $this->ok("Provider Query", [
             "provider" => $handlerName

@@ -84,12 +84,16 @@ class InterswitchGateway extends BaseProvider implements DcrGatewayInterface
 
         $chargeResp = json_decode($chargeResp->body());
 
+        if ($chargeResp->responseCode === InterswitchConstants::SEND_OTP) {
+
+            return $this->transactionRequiresOtp($transaction, $chargeResp);
+        }
+
         // Transacton requires 3DS 
         if ($chargeResp->responseCode === InterswitchConstants::SECURE_3DS) {
 
             return $this->transactionRequires3ds($transaction, $chargeResp);
         }
-
 
         // Transaction is successful
         if ($chargeResp->responseCode === InterswitchConstants::SUCCESS) {
@@ -193,7 +197,7 @@ class InterswitchGateway extends BaseProvider implements DcrGatewayInterface
 
         $verifyResp = $this->service->authorizeTransaction($payload);
 
-        // Bad Code
+        // Bad HTTPCode
         if (!$this->isOkHttpCode($verifyResp->status())) {
 
             return $this->transactionHasFailed($transaction, $verifyResp);
@@ -345,12 +349,26 @@ class InterswitchGateway extends BaseProvider implements DcrGatewayInterface
     {
         $sarepayEmail = config("gateman.payment_email");
 
+        $devInfo = json_decode(request()->device_information);
+        
         return [
-            "customerId"     => $sarepayEmail,
-            "amount"         => $transaction->amount,
-            "transactionRef" => $transaction->reference,
-            "currency"       => CurrencyType::NIGERIA,
-            "authData"       => $this->generateAuthData($transaction)
+            "customerId"         => $sarepayEmail,
+            "amount"             => $transaction->amount,
+            "transactionRef"     => $transaction->reference,
+            "currency"           => CurrencyType::NIGERIA,
+            "authData"           => $this->generateAuthData($transaction),
+            "callbackUrl"        => sprintf("%s/api/redirect-auth/callback", config('gateman.public_gateway')),
+            "deviceInformation"  => [
+                "httpBrowserLanguage"          => $devInfo->http_browser_language,
+                "httpBrowserJavaEnabled"       => $devInfo->http_browser_java_enabled,
+                "httpBrowserJavaScriptEnabled" => $devInfo->http_browser_javascript_enabled,
+                "httpBrowserColorDepth"        => $devInfo->http_browser_color_depth,
+                "httpBrowserScreenHeight"      => $devInfo->http_browser_screen_height,
+                "httpBrowserScreenWidth"       => $devInfo->http_browser_screen_width,
+                "httpBrowserTimeDifference"    => $devInfo->http_browser_time_difference,
+                "userAgentBrowserValue"        => $devInfo->user_agent_browser_value,
+                "deviceChannel"                => $devInfo->device_channel
+            ]
         ];
     }
 
