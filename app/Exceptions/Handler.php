@@ -8,6 +8,7 @@ use App\Traits\HttpResponseTrait;
 use App\Exceptions\CustomException;
 use Laravel\Passport\Exceptions\OAuthServerException;
 use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
+use Sentry\Laravel\Integration;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class Handler extends ExceptionHandler
@@ -49,7 +50,7 @@ class Handler extends ExceptionHandler
     {
 
         $this->reportable(function (Throwable $e) {
-            // dd($e);
+            Integration::captureUnhandledException($e);
         });
 
         $this->renderable(function (CustomException $e, Request $request) {
