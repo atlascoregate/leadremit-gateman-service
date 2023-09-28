@@ -99,10 +99,11 @@ class UbaGateway extends BaseProvider implements DcrGatewayInterface
      */
     public function submitOtp(Transaction $transaction, string $otp): JsonResponse
     {
+        $local_metadata = json_decode($transaction->local_metadata);
 
         $payload = [
-            "reference" => $transaction->reference,
-            "otp"       => $otp,
+            "transaction_number" => $local_metadata->transaction_number,
+            "OTP"                => $otp,
         ];
 
         $submitOtpResp = $this->service->submitOtp($payload);
@@ -159,9 +160,14 @@ class UbaGateway extends BaseProvider implements DcrGatewayInterface
     {
         Log::debug(sprintf("[%s]::Transaction with UUID %s requires OTP to proceed.", $transaction->provider, $transaction->uuid));
 
+        $localMetaData = [
+            "transaction_number" => $httpResp->response->transaction_number
+        ];
+
         $transaction->update([
-            "expecting" => ExpectingType::SEND_OTP,
-            "status"    => TransactionStatus::PROCESSING
+            "expecting"      => ExpectingType::SEND_OTP,
+            "status"         => TransactionStatus::PROCESSING,
+            "local_metadata" => json_encode($localMetaData)
         ]);
 
         event(new TransactionUpdateEvent($transaction));
