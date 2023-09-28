@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Feature\Base;
+namespace Tests\Feature;
 
 use Tests\TestCase;
 use App\Traits\HashTrait;
