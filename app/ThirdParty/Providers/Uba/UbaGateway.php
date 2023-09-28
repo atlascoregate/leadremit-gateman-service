@@ -135,7 +135,7 @@ class UbaGateway extends BaseProvider implements DcrGatewayInterface
 
         return [
             "currency"      => CurrencyType::NIGERIA,
-            "amount"        => $this->toSmallestUnit(CurrencyType::NIGERIA, $request->amount),
+            "amount"        => $this->toSmallestUnit(CurrencyType::NIGERIA, $transaction->amount),
             "reference"     => $transaction->reference,
             "narration"     => $request->narration ?? "UBA card Charge attempt",
             "mcc"           => $this->merchant_category_code,
