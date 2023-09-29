@@ -34,6 +34,8 @@ class GtbService
         $sender  = Utility::throwFalsey($gtb_config['sender']);
         $baseUrl = Utility::throwFalsey($gtb_config['base_url']);
 
+        Log::debug($baseUrl);
+
         $this->clientInstance = Http::withHeaders([
             "Content-Type"  => "text/plain",
             "cache-control" => "no-cache",
@@ -79,7 +81,7 @@ class GtbService
         Log::debug($encrypted);
 
         // Don't log at this point becuase the payload is encrypted, hence the false flag.
-        $encryptedResponse = $this->postRequest($endpoint, ["data" => $encrypted], false)->body();
+        $encryptedResponse = $this->postRequest($endpoint, ["data" => $encrypted], false);
 
         Log::info($encryptedResponse);
 
