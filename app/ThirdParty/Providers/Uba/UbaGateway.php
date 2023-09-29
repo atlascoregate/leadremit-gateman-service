@@ -49,7 +49,7 @@ class UbaGateway extends BaseProvider implements DcrGatewayInterface
     }
 
     /**
-     * Get transaction reference for paystack
+     * Get transaction reference for UBA
      * @return string
      */
     public function makeReference(): string
