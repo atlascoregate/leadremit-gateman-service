@@ -77,11 +77,9 @@ class GtbService
         $encrypted = $encryptionClass->encrypt($payload);
 
         // Don't log at this point becuase the payload is encrypted, hence the false flag.
-        $encryptedResponse = $this->postRequest($endpoint, ["data" => $encrypted], false)->body();
+        $encryptedResponse = $this->postRequest($endpoint, ["data" => $encrypted], false);
 
-        Log::info($encryptedResponse);
-
-        $decryptedResponse = $encryptionClass->decrypt($encryptedResponse);
+        $decryptedResponse = $encryptionClass->decrypt($encryptedResponse->body());
 
         // Log here because we've decrypted the response
         event(new RpcCall(get_class($this), $endpoint, 'POST', $decryptedResponse, $encryptedResponse->status(), $payload));
