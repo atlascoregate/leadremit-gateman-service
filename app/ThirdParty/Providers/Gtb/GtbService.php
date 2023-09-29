@@ -76,8 +76,12 @@ class GtbService
 
         $encrypted = $encryptionClass->encrypt($payload);
 
+        Log::debug($encrypted);
+
         // Don't log at this point becuase the payload is encrypted, hence the false flag.
         $encryptedResponse = $this->postRequest($endpoint, ["data" => $encrypted], false);
+
+        Log::debug($encryptedResponse->body());
 
         $decryptedResponse = $encryptionClass->decrypt($encryptedResponse->body());
 
