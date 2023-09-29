@@ -135,7 +135,7 @@ class GtbGateway extends BaseProvider  implements DcrGatewayInterface
         $merchant_name = Utility::throwFalsey($config['merchant_name']);
 
         return [
-            "transactionid" => $this->genUniqRef(),
+            "transactionid" => $this->makeReference(),
             "terminalid" => $terminal_id,
             "merchantid" => $merchant_id,
             "merchantname" => $merchant_name,

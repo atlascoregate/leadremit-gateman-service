@@ -6,6 +6,7 @@ namespace App\ThirdParty\Providers\Gtb;
 use App\Models\ApiLog;
 use App\Events\RpcCall;
 use App\Utilities\Utility;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Http;
 use App\Traits\HttpRequestHelperTrait;
 use Illuminate\Http\Client\PendingRequest;
@@ -76,7 +77,9 @@ class GtbService
         $encrypted = $encryptionClass->encrypt($payload);
 
         // Don't log at this point becuase the payload is encrypted, hence the false flag.
-        $encryptedResponse = $this->postRequest($endpoint, ["data" => $encrypted], false);
+        $encryptedResponse = $this->postRequest($endpoint, ["data" => $encrypted], false)->body();
+
+        Log::info($encryptedResponse);
 
         $decryptedResponse = $encryptionClass->decrypt($encryptedResponse);
 
