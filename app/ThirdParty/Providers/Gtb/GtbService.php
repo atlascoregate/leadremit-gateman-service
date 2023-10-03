@@ -2,18 +2,13 @@
 
 namespace App\ThirdParty\Providers\Gtb;
 
-
-use App\Models\ApiLog;
 use App\Events\RpcCall;
 use App\Utilities\Utility;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Http;
-use App\Traits\HttpRequestHelperTrait;
-use Illuminate\Http\Client\PendingRequest;
 
 class GtbService
 {
-    use HttpRequestHelperTrait;
 
     const SEND_TOKEN = '/ajipaycardwebpayment/generatetokens';
 
@@ -23,47 +18,39 @@ class GtbService
 
     const REFUND = '/ajipaycardwebpayment/processreveral';
 
-    private PendingRequest $clientInstance;
+    protected $baseUrl;
 
+    protected $sender;
 
+    // Requests for GTB will not be handled with global request handler because it is different
     public function __construct()
     {
 
         $gtb_config = config('dcr.gtb');
 
-        $sender  = Utility::throwFalsey($gtb_config['sender']);
-        $baseUrl = Utility::throwFalsey($gtb_config['base_url']);
-
-        Log::debug($baseUrl);
-
-        $this->clientInstance = Http::withHeaders([
-            "Content-Type"  => "text/plain",
-            "cache-control" => "no-cache",
-            "Sender"        => $sender 
-        ])->withOptions([
-            'verify' => false,
-        ])->baseUrl($baseUrl);
+        $this->sender  = Utility::throwFalsey($gtb_config['sender']);
+        $this->baseUrl = Utility::throwFalsey($gtb_config['base_url']);
     }
 
     /**
      * Sends an OTP to user for transaction
-     * @param array $payload
+     * @param string $payload
      * @return object
      */
-    public function sendToken(array $payload): object
+    public function sendToken(string $payload): object
     {
-        return $this->encryptRequestDecryptResponse($payload, self::SEND_TOKEN);
+        return $this->encryptedPostRequest($payload, self::SEND_TOKEN);
     }
 
     /**
      * Charge a card
      * 
-     * @param array $payload
+     * @param string $payload
      * @return object
      */
     public function charge($payload): object
     {
-        return $this->encryptRequestDecryptResponse($payload, self::CHARGE);
+        return $this->encryptedPostRequest($payload, self::CHARGE);
     }
 
     /**
@@ -72,26 +59,50 @@ class GtbService
      * 
      * @return object
      */
-    private function encryptRequestDecryptResponse(array $payload, string $endpoint): object
+    private function encryptRequestDecryptResponse(array $payload, string $endpoint)
     {
         $encryptionClass = new GtbEncryption();
 
         $encrypted = $encryptionClass->encrypt($payload);
 
-        Log::debug($encrypted);
-
-        // Don't log at this point becuase the payload is encrypted, hence the false flag.
-        $encryptedResponse = $this->postRequest($endpoint, ["data" => $encrypted], false);
-
-        Log::info($encryptedResponse);
-
-        Log::debug($encryptedResponse->body());
+        $encryptedResponse = Http::withOptions([
+            'verify' => false
+        ])->withBody($encrypted, 'text/plain')
+            ->withHeaders([
+                'Sender' => $this->sender,
+            ])
+            ->baseUrl($this->baseUrl)
+            ->post($endpoint);
 
         $decryptedResponse = $encryptionClass->decrypt($encryptedResponse->body());
 
         // Log here because we've decrypted the response
         event(new RpcCall(get_class($this), $endpoint, 'POST', $decryptedResponse, $encryptedResponse->status(), $payload));
 
-        return json_decode($decryptedResponse);
+        return $decryptedResponse;
+    }
+
+
+    /**
+     * @param string $payload
+     * @param string $endpoint
+     * 
+     * @return object
+     */
+    private function encryptedPostRequest(string $payload, string $endpoint)
+    {
+
+        $response = Http::withOptions([
+            'verify' => false
+        ])->withBody($payload, 'text/plain')
+        ->withHeaders([
+            'Sender' => $this->sender,
+        ])
+            ->baseUrl($this->baseUrl)
+            ->post($endpoint);
+
+        event(new RpcCall(get_class($this), $endpoint, 'POST', $response->body(), $response->status(), $payload));
+
+        return $response;
     }
 }

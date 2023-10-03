@@ -41,7 +41,7 @@ class InitiateController extends Controller
      */
     public function __invoke(InitiateCardRequest $request): JsonResponse
     {
-        Log::debug("Initiating new transaction");
+        Log::debug("Processing new transaction");
 
         $this->enforceUniqueReference();
 

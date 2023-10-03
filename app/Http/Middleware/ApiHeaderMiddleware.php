@@ -42,8 +42,6 @@ class ApiHeaderMiddleware
 
         $this->checkApiKeysMatch($this->apiKey, $merchant->api_key);
 
-        Log::debug("******************************>");
-
         return $next($request);
     }
 

@@ -29,6 +29,8 @@ class SubmitOtpController extends Controller
      */
     public function __invoke(SubmitOtpRequest $request): JsonResponse
     {
+        Log::debug("Continuing transaction with OTP");
+
         $transaction = Transaction::getMerchantTransaction($request->merchant_id, $request->reference);
 
         $this->ensureTransactionProcessing($transaction);
