@@ -67,8 +67,12 @@ class Utility
         return $data;
     }
 
-    public static function redactSensitiveDataDeep(array $data, string $keyToHide): array
+    public static function redactSensitiveDataDeep(array|string $data, string $keyToHide): array|string
     {
+
+        if (!is_array($data)) {
+           return $data;
+        }
 
         foreach ($data as $key => $value) {
             if (is_array($value)) {
