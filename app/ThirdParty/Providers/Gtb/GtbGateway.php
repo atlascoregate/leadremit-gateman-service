@@ -29,11 +29,15 @@ class GtbGateway extends BaseProvider  implements DcrGatewayInterface
 
     protected GtbService $service;
 
+    protected $encryptionClass;
+
     protected $referenceLength = 12;
 
     public function __construct()
     {
         $this->service = new GtbService();
+
+        $this->encryptionClass = new GtbEncryption();
     }
 
     /**
@@ -56,14 +60,14 @@ class GtbGateway extends BaseProvider  implements DcrGatewayInterface
 
             Log::error("Maximum attempts reached while generating GTB reference");
 
-            __error(ErrorMessage::PROCESSING_ERROR, 500); // Handle error when maximum attempts are reached
+            __error(ErrorMessage::PROCESSING_ERROR, 500);
         }
 
         $ref =  $this->generateDigits($this->referenceLength);
 
         // Ensure uniqueness
         if (Transaction::whereReference($ref)->exists()) {
-            return $this->makeReference($maxAttempts - 1); // Decrease attempts remaining
+            return $this->makeReference($maxAttempts - 1);
         }
 
         return $ref;
@@ -78,22 +82,34 @@ class GtbGateway extends BaseProvider  implements DcrGatewayInterface
     public function initiate(Transaction $transaction): JsonResponse
     {
 
-        $getTokenResp = $this->service->sendToken($this->getTokenPayload());
+        $payload = $this->encryptionClass->encrypt($this->getTokenPayload());
 
-        // Invalid response code
-        if (!isset($getTokenResp->responsecode)) {
+        $sendTokenResp = $this->service->sendToken($payload);
 
-            return $this->transactionHasFailed($transaction, $getTokenResp);
+        $decryptedResponse = $this->encryptionClass->decrypt($sendTokenResp->body());
+
+        if (empty($decryptedResponse)) {
+
+            Log::debug(sprintf("[%s]::Transaction with UUID %s failed decrypting HTTP response.", $transaction->provider, $transaction->uuid));
+
+            return $this->transactionHasFailed($transaction);
+        }
+
+        $decryptedData = json_decode($decryptedResponse);
+
+        if (!$this->isOkHttpCode($sendTokenResp->status()) || !isset($decryptedData->responsecode)) {
+
+            return $this->transactionHasFailed($transaction, $decryptedData);
         }
 
         // Transaction is sucessful
-        if (in_array($getTokenResp->responsecode, GtbConstants::SUCCESSFUL)) {
+        if (in_array($decryptedData->responsecode, GtbConstants::SUCCESSFUL)) {
 
-            return $this->transactionRequiresOtp($transaction, $getTokenResp);
+            return $this->transactionRequiresOtp($transaction, $decryptedData);
         }
 
         // Transaction is not successful
-        return $this->unhandledGtbStatusError($transaction, $getTokenResp);
+        return $this->unhandledGtbStatusError($transaction, $decryptedData);
     }
 
     /**
@@ -104,24 +120,35 @@ class GtbGateway extends BaseProvider  implements DcrGatewayInterface
      */
     public function submitOtp(Transaction $transaction, string $otp): JsonResponse
     {
-        $chargePayload = $this->getChargePayload($transaction, $otp);
+
+        $chargePayload = $this->encryptionClass->encrypt($this->getChargePayload($transaction, $otp));
 
         $chargeResp = $this->service->charge($chargePayload);
 
-        // Invalid response code
-        if (!isset($chargeResp->responsecode)) {
+        $decryptedResponse = $this->encryptionClass->decrypt($chargeResp->body());
 
-            return $this->transactionHasFailed($transaction, $chargeResp);
+        if (empty($decryptedResponse)) {
+
+            Log::debug(sprintf("[%s]::Transaction with UUID %s failed decrypting HTTP response.", $transaction->provider, $transaction->uuid));
+
+            return $this->transactionHasFailed($transaction);
+        }
+
+        $decryptedData = json_decode($decryptedResponse);
+
+        if (!$this->isOkHttpCode($chargeResp->status()) || !isset($decryptedData->responsecode)) {
+
+            return $this->transactionHasFailed($transaction, $decryptedData);
         }
 
         // Transaction is sucessful
-        if (in_array($chargeResp->responsecode, GtbConstants::SUCCESSFUL)) {
+        if (in_array($decryptedData->responsecode, GtbConstants::SUCCESSFUL)) {
 
-            return $this->transactionIsSuccessful($transaction, $chargeResp);
+            return $this->transactionIsSuccessful($transaction, $decryptedData);
         }
 
         // Transaction is not successful
-        return $this->unhandledGtbStatusError($transaction, $chargeResp);
+        return $this->unhandledGtbStatusError($transaction, $decryptedData);
     }
 
 
@@ -159,10 +186,10 @@ class GtbGateway extends BaseProvider  implements DcrGatewayInterface
 
         $local_metadata = json_decode($transaction->local_metadata);
 
-        $aes = new AesEncryption();
+        $localEncryption = new AesEncryption();
 
-        $pan    = $aes->decrypt($local_metadata->pan);
-        $cvv    = $aes->decrypt($local_metadata->cvv);
+        $pan    = $localEncryption->decrypt($local_metadata->pan);
+        $cvv    = $localEncryption->decrypt($local_metadata->cvv);
         $expiry = sprintf("%s%s", $transaction->expiry_year, $transaction->expiry_month);
         $amount = $transaction->amount;
 
@@ -183,20 +210,20 @@ class GtbGateway extends BaseProvider  implements DcrGatewayInterface
 
     /**
      * @param \App\Models\Transaction $transaction
-     * @param object $httpResp
+     * @param object $decryptedData
      * @return \Illuminate\Http\JsonResponse
      */
-    private function transactionRequiresOtp(Transaction $transaction, object $httpResp): JsonResponse
+    private function transactionRequiresOtp(Transaction $transaction, object $decryptedData): JsonResponse
     {
         Log::debug(sprintf("[%s]::Transaction with UUID %s requires OTP to proceed.", $transaction->provider, $transaction->uuid));
 
-        $message = $httpResp->responsemessage ?? null;
+        $message = $decryptedData->responsemessage ?? null;
 
-        $aes = new AesEncryption();
+        $localEncryption = new AesEncryption();
 
         $local_metadata = [
-            'pan' => $aes->encrypt(request()->pan),
-            'cvv' => $aes->encrypt(request()->cvv)
+            'pan' => $localEncryption->encrypt(request()->pan),
+            'cvv' => $localEncryption->encrypt(request()->cvv)
         ];
 
         $transaction->update([
@@ -238,19 +265,22 @@ class GtbGateway extends BaseProvider  implements DcrGatewayInterface
 
     /**
      * @param \App\Models\Transaction $transaction
-     * @param object $httpResp
+     * @param object $decryptedData
      * @return \Illuminate\Http\JsonResponse
      */
-    private function transactionHasFailed(Transaction $transaction, $httpResp): JsonResponse
+    private function transactionHasFailed(Transaction $transaction, $decryptedData = null): JsonResponse
     {
-        Log::debug(sprintf("[%s]::Transaction with UUID %s has failed.", $transaction->provider, $transaction->uuid));
+
+        $errorMessage = isset($decryptedData->responsemessage) ?  $decryptedData->responsemessage : "";
 
         $transaction->update([
             "local_metadata"  => null,
             "status"          => TransactionStatus::FAILED,
             "expecting"       => null,
-            "gateway_message" => ""
+            "gateway_message" => $errorMessage
         ]);
+
+        Log::debug(sprintf("[%s]::Transaction with UUID %s has failed.", $transaction->provider, $transaction->uuid));
 
         event(new TransactionUpdateEvent($transaction));
 
@@ -262,18 +292,18 @@ class GtbGateway extends BaseProvider  implements DcrGatewayInterface
 
     /**
      * @param \App\Models\Transaction $transaction
-     * @param object $httpResp
+     * @param object $decryptedData
      * @return \Illuminate\Http\JsonResponse
      */
-    protected function unhandledGtbStatusError(Transaction $transaction, object $httpResp): JsonResponse
+    protected function unhandledGtbStatusError(Transaction $transaction, object $decryptedData): JsonResponse
     {
 
-        Log::error(sprintf("[%s]::Transaction with UUID %s has an unhandled status: %s.", $transaction->provider, $transaction->uuid, $httpResp->responsecode));
+        Log::error(sprintf("[%s]::Transaction with UUID %s has an unhandled response code: %s.", $transaction->provider, $transaction->uuid, $decryptedData->responsecode));
 
         $transaction->update([
             "local_metadata"  => null,
             "status"          => TransactionStatus::FAILED,
-            "gateway_message" => $httpResp->responsemessage ?? null,
+            "gateway_message" => $decryptedData->responsemessage ?? null,
             "expecting"       => null
         ]);
 

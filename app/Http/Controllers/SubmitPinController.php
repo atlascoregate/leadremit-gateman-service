@@ -29,6 +29,8 @@ class SubmitPinController extends Controller
      */
     public function __invoke(SubmitPinRequest $request): JsonResponse
     {
+        Log::debug("Continuing transaction with Pin");
+
         $transaction = Transaction::getMerchantTransaction($request->merchant_id, $request->reference);
 
         $this->ensureTransactionProcessing($transaction);
