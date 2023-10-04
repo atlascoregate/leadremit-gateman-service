@@ -49,16 +49,16 @@ class ChannelSeeder extends Seeder
                 "type"        => ChannelType::GENERIC,
                 "start_range" => 0,
                 "stop_range"  => 0,
-                "is_default"  => false
+                "is_default"  => true
             ],
             [
                 "name"        => DcrProvider::INTERSWITCH,
                 "currency"    => CurrencyType::NIGERIA,
-                "status"      => ChannelStatus::ACTIVE,
+                "status"      => ChannelStatus::INACTIVE,
                 "type"        => ChannelType::GENERIC,
                 "start_range" => 0,
                 "stop_range"  => 0,
-                "is_default"  => true
+                "is_default"  => false
             ]
         ];
 
