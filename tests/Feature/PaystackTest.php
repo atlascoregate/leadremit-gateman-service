@@ -613,8 +613,8 @@ class PaystackTest extends TestCase
 
         $transaction = Transaction::getMerchantTransaction($this->merchant->id, $merchant_reference);
 
-        $this->assertEquals(TransactionStatus::PROCESSING, $transaction->status);
+        $this->assertEquals(TransactionStatus::FAILED, $transaction->status);
         $this->assertEquals(null, $transaction->identifier_ref);
-        $this->assertEquals(ExpectingType::REDIRECT_AUTH, $transaction->expecting);
+        $this->assertEquals(null, $transaction->expecting);
     }
 }

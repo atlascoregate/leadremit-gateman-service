@@ -349,7 +349,7 @@ class InterswitchGateway extends BaseProvider implements DcrGatewayInterface
     {
         $sarepayEmail = config("gateman.payment_email");
 
-        $devInfo = json_decode(request()->device_information);
+        $devInfo = json_decode($transaction->device_information);
         
         return [
             "customerId"         => $sarepayEmail,

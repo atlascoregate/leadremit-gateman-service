@@ -25,7 +25,7 @@ class BaseProvider {
     {
         //TODO: To be requeried and given status after a minute.
 
-        Log::error(sprintf("[%s]::Transaction with UUID %s has an unhandled status: %s.", $transaction->provider, $transaction->uuid, $status));
+        Log::info(sprintf("[%s]::Transaction with UUID %s has an unhandled status: %s.", $transaction->provider, $transaction->uuid, $status));
 
         $transaction->update([
             'status' => TransactionStatus::PENDING

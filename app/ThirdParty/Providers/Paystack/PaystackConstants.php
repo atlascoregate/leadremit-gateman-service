@@ -9,4 +9,5 @@ class PaystackConstants
     const OPEN_URL   = "open_url";
     const SUCCESS    = "success";
     const PENDING    = "pending";
+    const TIMEOUT    = "timeout";
 }

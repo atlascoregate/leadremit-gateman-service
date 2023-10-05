@@ -8,7 +8,7 @@ use App\Utilities\Utility;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Contracts\Queue\ShouldQueue;
 
-class LogRpcCall implements ShouldQueue
+class LogRpcCall
 {
 
     /**
@@ -30,14 +30,14 @@ class LogRpcCall implements ShouldQueue
      */
     public function handle(RpcCall $event): void
     {
-        $request = $this->stripSensitiveInfo($event->request);
+        $request = is_string($event->request) ? $event->request : json_encode($this->stripSensitiveInfo($event->request));
 
         ApiLog::create(
             [
                 'provider'    => Utility::getClassName($event->provider),
                 'endpoint'    => $event->endpoint,
                 'method'      => $event->method,
-                'request'     => json_encode($request),
+                'request'     => $request,
                 'response'    => json_encode($event->response),
                 'status_code' => $event->statusCode
             ]
