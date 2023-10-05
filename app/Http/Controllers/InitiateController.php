@@ -106,7 +106,7 @@ class InitiateController extends Controller
             'card_type'          => $cardInfo['card_type'],
             'card_country_code'  => $cardInfo['card_country_code'],
             'local_metadata'     => json_encode($encryptedData),
-            'device_information' => json_encode($request->device_information),
+            'device_information' => $request->device_information,
             'environment'        => currentEnvironment()
         ]);
     }
