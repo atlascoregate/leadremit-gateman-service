@@ -7,6 +7,7 @@ use App\Events\RpcCall;
 use App\Utilities\Utility;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Support\Facades\Log;
 
 class LogRpcCall
 {
@@ -30,18 +31,26 @@ class LogRpcCall
      */
     public function handle(RpcCall $event): void
     {
-        $request = is_string($event->request) ? $event->request : json_encode($this->stripSensitiveInfo($event->request));
+        try {
 
-        ApiLog::create(
-            [
-                'provider'    => Utility::getClassName($event->provider),
-                'endpoint'    => $event->endpoint,
-                'method'      => $event->method,
-                'request'     => $request,
-                'response'    => json_encode($event->response),
-                'status_code' => $event->statusCode
-            ]
-        );
+            $request = is_string($event->request) ?  [ 'data' => $event->request] : $this->stripSensitiveInfo($event->request);
+
+            ApiLog::create(
+                [
+                    'provider'    => Utility::getClassName($event->provider),
+                    'endpoint'    => $event->endpoint,
+                    'method'      => $event->method,
+                    'request'     => json_encode($request),
+                    'response'    => json_encode($event->response),
+                    'status_code' => $event->statusCode
+                ]
+            );
+
+        } catch (\Throwable $th) {
+            report($th);
+           Log::error("API logger has failed to log");
+        }
+
     }
 
     public function stripSensitiveInfo($request)
