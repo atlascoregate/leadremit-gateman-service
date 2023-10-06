@@ -31,6 +31,8 @@ class PaystackGateway  extends BaseProvider implements DcrGatewayInterface
 
     protected PaystackService $service;
 
+    protected bool $isPendingState  = false;
+
     public function __construct()
     {
         $this->service = new PaystackService();
@@ -142,7 +144,6 @@ class PaystackGateway  extends BaseProvider implements DcrGatewayInterface
 
         return $this->handleProviderResponse();
 
-        
     }
 
 
@@ -178,6 +179,7 @@ class PaystackGateway  extends BaseProvider implements DcrGatewayInterface
             PaystackConstants::SUCCESS  => $this->transactionIsSuccessful(),
             PaystackConstants::PENDING  => $this->transactionIsPending(),
             PaystackConstants::TIMEOUT  => $this->transactionHasFailed(),
+            PaystackConstants::FAILED  => $this->transactionHasFailed(),
             default => $this->unrecorgnizedStatus()
         };
         
@@ -303,20 +305,39 @@ class PaystackGateway  extends BaseProvider implements DcrGatewayInterface
      */
     private function transactionIsPending(): JsonResponse
     {
-        Log::debug(sprintf("[%s]::Transaction with UUID %s is pending.", $this->transaction->provider, $this->transaction->uuid));
+        Log::debug(sprintf("[%s]::Transaction with UUID %s is pending. sleeping for 10secs...", $this->transaction->provider, $this->transaction->uuid));
 
-        $this->transaction->update([
-            'status' => TransactionStatus::PENDING,
-            'gateway_message' => $this->getResponseMessage(),
-            'expecting' => null
-        ]);
+        if ($this->isPendingState) {
 
-        $this->transactionUpdated();
+            $this->transaction->update([
+                'status'          => TransactionStatus::PENDING,
+                'gateway_message' => $this->requestResponse->data->gateway_response,
+                'expecting'       => null,
+                'local_metadata'  => null
+            ]);
 
-        return $this->ok(ResponseMessage::CHARGE_ATTEMPT, new ChargeResponseResource((object)[
-            'reference' => $this->transaction->merchant_reference,
-            'status' => ResponseStatus::PENDING
-        ]));
+            $this->transactionUpdated();
+
+            return $this->ok(ResponseMessage::CHARGE_ATTEMPT, new TransactionResource($this->transaction));
+
+        }
+
+
+        // wait for 10 secs 
+        sleep(10);
+
+        $this->isPendingState = true;
+
+        $queryChargeResp = $this->service->query($this->transaction->reference);
+   
+        $this->requestResponse = json_decode($queryChargeResp->body());
+
+        // Handle failed charge attempt
+        if (!$this->requestResponse->status) {
+            return $this->transactionHasFailed();
+        }
+
+        return $this->handleProviderResponse();
 
     }
 
