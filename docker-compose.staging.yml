@@ -1,0 +1,11 @@
+version: "3.8"
+services:
+  java.gtb-encryption-staging:
+    image: 'majiri/gtb_java_encryption'
+    ports:
+        - '8383:8080'
+    networks:
+        - gateman
+networks:
+  gateman:
+    driver: bridge
