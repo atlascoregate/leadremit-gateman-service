@@ -613,8 +613,165 @@ class PaystackTest extends TestCase
 
         $transaction = Transaction::getMerchantTransaction($this->merchant->id, $merchant_reference);
 
-        $this->assertEquals(TransactionStatus::PROCESSING, $transaction->status);
+        $this->assertEquals(TransactionStatus::FAILED, $transaction->status);
         $this->assertEquals(null, $transaction->identifier_ref);
-        $this->assertEquals(ExpectingType::REDIRECT_AUTH, $transaction->expecting);
+        $this->assertEquals(null, $transaction->expecting);
     }
+
+    public function test_paystack_handles_pending_transaction()
+    {
+
+        $merchant_reference  = $this->genUniqRef();
+
+        $reference           = $this->genUniqRef();
+
+        Transaction::factory()->create([
+            'merchant_id'        => $this->merchant->id,
+            'status'             => TransactionStatus::PROCESSING,
+            'merchant_reference' => $merchant_reference,
+            'reference'          => $reference,
+            'amount'             => $this->amount,
+            'expecting'          => ExpectingType::SEND_PIN,
+            'provider'           => DcrProvider::PAYSTACK,
+            'expiry_month'       => "05",
+            'expiry_year'        => "30",
+            'last4'              => $this->last4,
+            'bin'                => $this->bin
+        ]);
+
+
+        Http::fake([
+            'neutrinoapi.net/bin-lookup' => Http::response($this->resolved_card, 200, []),
+            'api.paystack.co/charge/submit_pin' => Http::response([
+                "status" => true,
+                "message" => "Charge Attempted",
+                "data" => [
+                    "status" => ResponseStatus::PENDING,
+                    "reference" => $reference,
+                ]
+            ], 200, []),
+            sprintf("api.paystack.co/charge/%s", $reference) => Http::response([
+                "status" => true,
+                "message" => "Charge Attempted",
+                "data" => [
+                    "status" => ResponseStatus::SUCCESS,
+                    "reference" => $reference,
+                    "gateway_response" => "Payment authorized.",
+                ]
+            ], 200, [])
+        ]);
+
+        $payload = [
+            "reference"  => $merchant_reference,
+            "pin"        => "1234",
+        ];
+
+        $response = $this->postJson('/api/submit-pin', $payload, $this->headers);
+
+        $response->assertStatus(200)
+            ->assertJson([
+                "status" => true,
+                "message" => "Charge Attempted",
+                "data" => [
+                    "status" => ResponseStatus::SUCCESS,
+                    "reference" => $merchant_reference,
+                    "amount" => floatval($this->amount),
+                    "channel" => DcrProvider::PAYSTACK,
+                    "gateway_message" => "Payment authorized.",
+                    "expecting" => null,
+                    "merchant" => [
+                        "id" => strval($this->merchant->merchant_id),
+                        "name" => $this->merchant->name
+                    ],
+                    "card" => [
+                        "bin" => $this->bin,
+                        "last4" => $this->last4,
+                        "expiry_month" => "05",
+                        "expiry_year" => "30"
+                    ],
+                    "refund" => [],
+                    "metadata" => [],
+                    "environment" => "live"
+                ]
+            ]);
+
+        $transaction = Transaction::getMerchantTransaction($this->merchant->id, $merchant_reference);
+
+        $this->assertEquals(TransactionStatus::SUCCESS, $transaction->status);
+        $this->assertEquals(floatval($this->amount), $transaction->amount);
+        $this->assertEquals(null, $transaction->expecting);
+        $this->assertEquals(TransactionType::COLLECTION, $transaction->type);
+        $this->assertEquals(DcrProvider::PAYSTACK, $transaction->provider);
+        $this->assertEquals($this->bin, $transaction->bin);
+        $this->assertEquals($this->last4, $transaction->last4);
+    }
+
+    public function test_paystack_will_fail_pending_transaction()
+    {
+
+        $merchant_reference  = $this->genUniqRef();
+
+        $reference           = $this->genUniqRef();
+
+        Transaction::factory()->create([
+            'merchant_id'        => $this->merchant->id,
+            'status'             => TransactionStatus::PROCESSING,
+            'merchant_reference' => $merchant_reference,
+            'reference'          => $reference,
+            'amount'             => $this->amount,
+            'expecting'          => ExpectingType::SEND_PIN,
+            'provider'           => DcrProvider::PAYSTACK,
+            'expiry_month'       => "05",
+            'expiry_year'        => "30",
+            'last4'              => $this->last4,
+            'bin'                => $this->bin
+        ]);
+
+
+        Http::fake([
+            'neutrinoapi.net/bin-lookup' => Http::response($this->resolved_card, 200, []),
+            'api.paystack.co/charge/submit_pin' => Http::response([
+                "status" => true,
+                "message" => "Charge Attempted",
+                "data" => [
+                    "status" => ResponseStatus::PENDING,
+                    "reference" => $reference,
+                ]
+            ], 200, []),
+            sprintf("api.paystack.co/charge/%s", $reference) => Http::response([
+                "status" => true,
+                "message" => "Charge Attempted",
+                "data" => [
+                    "status" => ResponseStatus::FAILED,
+                    "reference" => $reference,
+                    "message" => "The transaction was not completed",
+                ]
+            ], 200, [])
+        ]);
+
+        $payload = [
+            "reference"  => $merchant_reference,
+            "pin"        => "1234",
+        ];
+
+        $response = $this->postJson('/api/submit-pin', $payload, $this->headers);
+
+        $response->assertStatus(200)
+            ->assertJson([
+                "status" => true,
+                "message" => "Charge Attempted",
+                "data" => [
+                    "status" => ResponseStatus::FAILED,
+                    "reference" => $merchant_reference,
+                    "environment" => "live"
+                ]
+            ]);
+
+        $transaction = Transaction::getMerchantTransaction($this->merchant->id, $merchant_reference);
+
+        $this->assertEquals(TransactionStatus::FAILED, $transaction->status);
+
+    }
+
+ 
 }

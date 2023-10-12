@@ -160,12 +160,6 @@ class ProviderFactory
             return $this->handleWithGenericProviders();
         }
 
-        #check if selected verve handler is active
-        if ($verveChannel->status !== ChannelStatus::ACTIVE) {
-
-            return $this->handleWithGenericProviders();
-        }
-
         return $this->resolveFromProvider($this->verveBrandHandler);
     }
 

@@ -49,7 +49,7 @@ class UbaGateway extends BaseProvider implements DcrGatewayInterface
     }
 
     /**
-     * Get transaction reference for paystack
+     * Get transaction reference for UBA
      * @return string
      */
     public function makeReference(): string
@@ -99,10 +99,11 @@ class UbaGateway extends BaseProvider implements DcrGatewayInterface
      */
     public function submitOtp(Transaction $transaction, string $otp): JsonResponse
     {
+        $local_metadata = json_decode($transaction->local_metadata);
 
         $payload = [
-            "reference" => $transaction->reference,
-            "otp"       => $otp,
+            "transaction_number" => $local_metadata->transaction_number,
+            "OTP"                => $otp,
         ];
 
         $submitOtpResp = $this->service->submitOtp($payload);
@@ -134,7 +135,7 @@ class UbaGateway extends BaseProvider implements DcrGatewayInterface
 
         return [
             "currency"      => CurrencyType::NIGERIA,
-            "amount"        => $this->toSmallestUnit(CurrencyType::NIGERIA, $request->amount),
+            "amount"        => $this->toSmallestUnit(CurrencyType::NIGERIA, $transaction->amount),
             "reference"     => $transaction->reference,
             "narration"     => $request->narration ?? "UBA card Charge attempt",
             "mcc"           => $this->merchant_category_code,
@@ -159,9 +160,14 @@ class UbaGateway extends BaseProvider implements DcrGatewayInterface
     {
         Log::debug(sprintf("[%s]::Transaction with UUID %s requires OTP to proceed.", $transaction->provider, $transaction->uuid));
 
+        $localMetaData = [
+            "transaction_number" => $httpResp->response->transaction_number
+        ];
+
         $transaction->update([
-            "expecting" => ExpectingType::SEND_OTP,
-            "status"    => TransactionStatus::PROCESSING
+            "expecting"      => ExpectingType::SEND_OTP,
+            "status"         => TransactionStatus::PROCESSING,
+            "local_metadata" => json_encode($localMetaData)
         ]);
 
         event(new TransactionUpdateEvent($transaction));

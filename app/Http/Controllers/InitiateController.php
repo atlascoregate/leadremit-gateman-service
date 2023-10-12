@@ -41,7 +41,7 @@ class InitiateController extends Controller
      */
     public function __invoke(InitiateCardRequest $request): JsonResponse
     {
-        Log::debug("Initiating new transaction");
+        Log::debug("Processing new transaction");
 
         $this->enforceUniqueReference();
 
@@ -106,7 +106,7 @@ class InitiateController extends Controller
             'card_type'          => $cardInfo['card_type'],
             'card_country_code'  => $cardInfo['card_country_code'],
             'local_metadata'     => json_encode($encryptedData),
-            'device_information' => json_encode($request->device_information),
+            'device_information' => $request->device_information,
             'environment'        => currentEnvironment()
         ]);
     }

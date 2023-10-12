@@ -12,17 +12,17 @@ class PaystackService
 {
     use HttpRequestHelperTrait;
 
-    const CHARGE       = '/charge';
+    const CHARGE        = '/charge';
   
-    const SUBMIT_PIN   = '/charge/submit_pin';
+    const SUBMIT_PIN    = '/charge/submit_pin';
   
-    const SUBMIT_OTP   = '/charge/submit_otp';
+    const SUBMIT_OTP    = '/charge/submit_otp';
 
-    const SUBMIT_PHONE = '/charge/submit_phone';
+    const SUBMIT_PHONE  = '/charge/submit_phone';
 
-    const QUERY        = '/api/query/:reference';
+    const QUERY         = '/charge/:reference';
 
-    const VERIFY       = '/transaction/verify/:reference';
+    const VERIFY        = '/transaction/verify/:reference';
 
     private PendingRequest $clientInstance;
 
@@ -47,6 +47,7 @@ class PaystackService
     {
         return $this->postRequest(self::CHARGE, $payload);
     }
+
 
     /**
      * @param array $payload
@@ -74,7 +75,6 @@ class PaystackService
      */
     public function submitPhone($payload): Response
     {
-
         return $this->postRequest(self::SUBMIT_PHONE, $payload);
     }
 
