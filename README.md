@@ -1,5 +1,8 @@
 ## Welcome to Gateman Core
 
+## Lunching service on your local
+- Run ./staging-deployment.sh *This starts the gateman-core service*
+
 ### Adding a new DCR Provider
  **Step 1:**
  Create a new directory with the name of the new provider in the location: *App\ThirdParty\Collection*

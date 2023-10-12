@@ -1,27 +1,11 @@
 version: "3.8"
 services:
-
-  gateman:
-    build:
-      context: .
-    restart: unless-stopped
-    tty: true
-    container_name: gateman
-    ports:
-      - "${APP_PORT:-8080}:80"
-    volumes:
-      - ./:/var/www
-    networks:
-      - gateman
-
-  java.gtb-encryption:
+  java.gtb-encryption-prod:
     image: 'majiri/gtb_java_encryption'
     ports:
-        - '${GTB_JAVA_PORT:-8080}:8080'
+        - '8983:8080'
     networks:
         - gateman
-
-
 networks:
   gateman:
     driver: bridge
