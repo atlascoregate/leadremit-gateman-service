@@ -5,7 +5,7 @@ services:
     ports:
         - '8983:8080'
     networks:
-        - gateman
+        - gateman-network
 networks:
-  gateman:
+  gateman-network:
     driver: bridge
