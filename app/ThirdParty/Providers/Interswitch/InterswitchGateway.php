@@ -52,6 +52,14 @@ class InterswitchGateway extends BaseProvider implements DcrGatewayInterface
     }
 
     /**
+     * Checks if client requires device information
+     * @return string
+     */
+    public function requireDeviceInformation(): bool {
+        return true;
+    }
+
+    /**
      * Initiates transaction with provider
      * @param \App\Models\Transaction $transaction
      * @return \Illuminate\Http\JsonResponse

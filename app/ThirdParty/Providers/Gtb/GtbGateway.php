@@ -74,6 +74,15 @@ class GtbGateway extends BaseProvider  implements DcrGatewayInterface
     }
 
     /**
+     * Checks if client requires device information
+     * @return string
+     */
+    public function requireDeviceInformation(): bool
+    {
+        return false;
+    }
+
+    /**
      * Initiates transaction with provider
      * 
      * @param \App\Models\Transaction $transaction

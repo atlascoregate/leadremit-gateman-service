@@ -58,6 +58,15 @@ class UbaGateway extends BaseProvider implements DcrGatewayInterface
     }
 
     /**
+     * Checks if client requires device information
+     * @return string
+     */
+    public function requireDeviceInformation(): bool
+    {
+        return false;
+    }
+
+    /**
      * Initiates a new transaction process
      * 
      * @param \App\Models\Transaction $transaction
