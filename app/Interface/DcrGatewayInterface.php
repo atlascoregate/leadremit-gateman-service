@@ -28,4 +28,10 @@ interface DcrGatewayInterface
      * @return string
      */
     public function makeReference(): string;
+
+    /**
+     * Checks if provider requires clients device information
+     * @return string
+     */
+    public function requireDeviceInformation(): bool;
 }

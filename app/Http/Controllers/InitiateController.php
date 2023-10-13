@@ -59,7 +59,9 @@ class InitiateController extends Controller
 
         $handlerReference = $handlerInstance->makeReference();
 
-        $transaction = $this->saveTransaction($cardInformation, $handlerName, $handlerReference);
+        $requireDeviceInformation = $handlerInstance->requireDeviceInformation();
+
+        $transaction = $this->saveTransaction($cardInformation, $handlerName, $handlerReference, $requireDeviceInformation);
 
         Log::debug(sprintf("[%s]::Initiating transaction for UUID %s ", $handlerName, $transaction->uuid));
 
@@ -75,7 +77,7 @@ class InitiateController extends Controller
      * 
      * @return App\Models\Transaction;
      */
-    private function saveTransaction(array $cardInfo, string $providerName, string $ref): Transaction
+    private function saveTransaction(array $cardInfo, string $providerName, string $ref, bool $requireDeviceInformation): Transaction
     {
         $request = request();
 
@@ -106,7 +108,7 @@ class InitiateController extends Controller
             'card_type'          => $cardInfo['card_type'],
             'card_country_code'  => $cardInfo['card_country_code'],
             'local_metadata'     => json_encode($encryptedData),
-            'device_information' => $request->device_information,
+            'device_information' => $requireDeviceInformation ?  $request->device_information : null,
             'environment'        => currentEnvironment()
         ]);
     }

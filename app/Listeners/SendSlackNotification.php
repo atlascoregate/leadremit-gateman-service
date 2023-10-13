@@ -96,6 +96,7 @@ class SendSlackNotification implements ShouldQueue
                             "> *CREATED:* {$transaction->created_at} \n" .
                             "> *UPDATED:* {$transaction->updated_at} \n" .
                             "> *EXPECTING:* {$transaction->expecting} \n" .
+                            "> *GATEWAY_MESSAGE:* {$transaction->gateway_message} \n" .
                             "> *ENVIRONMENT:* {$transaction->environment} \n" .
                             "> {$statusEmoji} "
                     ]

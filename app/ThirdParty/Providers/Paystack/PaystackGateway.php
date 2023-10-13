@@ -57,6 +57,15 @@ class PaystackGateway  extends BaseProvider implements DcrGatewayInterface
     }
 
     /**
+     * Checks if client requires device information
+     * @return string
+     */
+    public function requireDeviceInformation(): bool
+    {
+        return false;
+    }
+
+    /**
      * Get request message 
      * @return string
      */
@@ -360,7 +369,6 @@ class PaystackGateway  extends BaseProvider implements DcrGatewayInterface
             "email"        => $gateman_config,
             "amount"       =>  $this->toSmallestUnit(CurrencyType::NIGERIA, $this->transaction->amount),
             "reference"    => $this->transaction->reference,
-            "callback_url" =>  "https://google.com",
             "card" => [
                 "cvv"          => $request->cvv,
                 "number"       => $request->pan,
