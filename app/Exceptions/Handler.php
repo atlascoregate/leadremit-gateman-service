@@ -50,7 +50,7 @@ class Handler extends ExceptionHandler
     {
 
         $this->reportable(function (Throwable $e) {
-            Integration::captureUnhandledException($e);
+            // Integration::captureUnhandledException($e);
         });
 
         $this->renderable(function (CustomException $e, Request $request) {
