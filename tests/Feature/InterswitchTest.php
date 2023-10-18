@@ -345,7 +345,8 @@ class InterswitchTest extends TestCase
             'amount'             => $this->amount,
             'expecting'          => ExpectingType::SEND_PIN,
             'provider'           => DcrProvider::INTERSWITCH,
-            'local_metadata'     => json_encode($local_metadata)
+            'local_metadata'     => json_encode($local_metadata),
+            'device_information' => json_encode($this->deviceInformation)
         ]);
 
         Http::fake([
@@ -426,7 +427,8 @@ class InterswitchTest extends TestCase
             'amount'             => $this->amount,
             'expecting'          => ExpectingType::SEND_PIN,
             'provider'           => DcrProvider::INTERSWITCH,
-            'local_metadata'     => json_encode($local_metadata)
+            'local_metadata'     => json_encode($local_metadata),
+            'device_information' => json_encode($this->deviceInformation)
         ]);
 
         Http::fake([
@@ -522,6 +524,7 @@ class InterswitchTest extends TestCase
             'last4'              => $this->last4,
             'expiry_month'       => "05",
             'expiry_year'        => "30",
+            'device_information' => json_encode($this->deviceInformation)
         ]);
 
         Http::fake([
@@ -610,7 +613,8 @@ class InterswitchTest extends TestCase
             'amount'             => $this->amount,
             'expecting'          => ExpectingType::SEND_PIN,
             'provider'           => DcrProvider::INTERSWITCH,
-            'local_metadata'     => json_encode($local_metadata)
+            'local_metadata'     => json_encode($local_metadata),
+            'device_information' => json_encode($this->deviceInformation)
         ]);
 
         Http::fake([
@@ -685,7 +689,8 @@ class InterswitchTest extends TestCase
             'amount'             => $this->amount,
             'expecting'          => ExpectingType::SEND_PIN,
             'provider'           => DcrProvider::INTERSWITCH,
-            'local_metadata'     => json_encode($local_metadata)
+            'local_metadata'     => json_encode($local_metadata),
+            'device_information' => json_encode($this->deviceInformation)
         ]);
 
         Http::fake([
@@ -764,7 +769,8 @@ class InterswitchTest extends TestCase
             'bin'                => $this->bin,
             'last4'              => $this->last4,
             'expiry_month'       => '05',
-            'expiry_year'        => '30'
+            'expiry_year'        => '30',
+            'device_information' => json_encode($this->deviceInformation)
         ]);
 
         Http::fake([
@@ -863,7 +869,8 @@ class InterswitchTest extends TestCase
             'amount'             => $this->amount,
             'expecting'          => "send_pin",
             'provider'           => DcrProvider::INTERSWITCH,
-            'local_metadata'     => json_encode($local_metadata)
+            'local_metadata'     => json_encode($local_metadata),
+            'device_information' => json_encode($this->deviceInformation)
         ]);
 
         Http::fake([
