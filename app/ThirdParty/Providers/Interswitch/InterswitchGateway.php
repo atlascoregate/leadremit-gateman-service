@@ -75,7 +75,8 @@ class InterswitchGateway extends BaseProvider implements DcrGatewayInterface
             $errorData = $chargeResp->json('errors');
 
             if (isset($errorData[0]["code"]) && $errorData[0]["code"] === InterswitchConstants::REQUIRE_PIN_ERROR_CODE) {
-                return $this->transactionRequiresPin($transaction);
+                
+                return $this->transactionRequiresPin($transaction, $errorData[0]["message"] ?? "Kindly enter the OTP sent");
             }
 
             Log::debug(sprintf("[%s]::Transaction with UUID %s did not handle 400 error as expected for pin requirement.", $transaction->provider, $transaction->uuid));
@@ -229,12 +230,13 @@ class InterswitchGateway extends BaseProvider implements DcrGatewayInterface
      * @param \App\Models\Transaction $transaction
      * @return \Illuminate\Http\JsonResponse
      */
-    private function transactionRequiresPin(Transaction $transaction): JsonResponse
+    private function transactionRequiresPin(Transaction $transaction, string $gatewayMessage): JsonResponse
     {
         $transaction->update([
             "status"     => TransactionStatus::PROCESSING,
             "expecting"  => ExpectingType::SEND_PIN,
-            "reference"  => $this->makeReference() // regenerate reference when transaction requires pin
+            "reference"  => $this->makeReference(), // regenerate reference when transaction requires pin
+            "gateway_message" => $gatewayMessage
         ]);
 
         event(new TransactionUpdateEvent($transaction));
@@ -257,7 +259,8 @@ class InterswitchGateway extends BaseProvider implements DcrGatewayInterface
         $transaction->update([
             "status"         => TransactionStatus::PROCESSING,
             "expecting"      => ExpectingType::SEND_OTP,
-            "identifier_ref" => $httpResp->paymentId
+            "identifier_ref" => $httpResp->paymentId,
+            "gateway_message" => $httpResp->message ?? "",
         ]);
 
         event(new TransactionUpdateEvent($transaction));

@@ -23,7 +23,7 @@ class InitiateCardRequest extends FormRequest
     {
         $this->merge([
             'metadata'           => json_encode($this->metadata),
-            'device_information' => json_encode($this->device_information)
+            'device_information' => $this->device_information
         ]);
     }
 
@@ -44,7 +44,7 @@ class InitiateCardRequest extends FormRequest
             'expiry_year'        => ['required'],
             'metadata'           => ['nullable', 'json'],
             'narration'          => ['nullable', 'string'],
-            'device_information' => ['required', 'json'],
+            'device_information' => ['required', 'string', 'json'],
             'merchant_customer'  => ['sometimes', 'string']
         ];
     }
