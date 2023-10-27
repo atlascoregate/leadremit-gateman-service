@@ -16,6 +16,7 @@ class InitiateCardRequest extends FormRequest
         return true;
     }
 
+
     /**
      * Prepare the data for validation.
      */
@@ -44,7 +45,7 @@ class InitiateCardRequest extends FormRequest
             'expiry_year'        => ['required'],
             'metadata'           => ['nullable', 'json'],
             'narration'          => ['nullable', 'string'],
-            'device_information' => ['required', 'string', 'json'],
+            'device_information' => ['required', 'json'],
             'merchant_customer'  => ['sometimes', 'string']
         ];
     }
