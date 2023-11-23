@@ -47,7 +47,7 @@ class InitiateCardRequest extends FormRequest
             'narration'          => ['nullable', 'string'],
             'device_information' => ['required', 'json'],
             'merchant_customer'  => ['nullable', 'string'],
-            'callback_url'       => ['nullable', 'url']
+            'callback_url'       => ['sometimes','required', 'url']
         ];
     }
 
