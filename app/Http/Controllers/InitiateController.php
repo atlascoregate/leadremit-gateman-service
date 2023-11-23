@@ -109,7 +109,8 @@ class InitiateController extends Controller
             'card_country_code'  => $cardInfo['card_country_code'],
             'local_metadata'     => json_encode($encryptedData),
             'device_information' => $requireDeviceInformation ? $request->device_information : null,
-            'environment'        => currentEnvironment()
+            'environment'        => currentEnvironment(),
+            "callback_url"       => $request->callback_url ?? null
         ]);
     }
 }

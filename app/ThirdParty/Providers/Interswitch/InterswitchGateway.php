@@ -66,7 +66,7 @@ class InterswitchGateway extends BaseProvider implements DcrGatewayInterface
      */
     public function initiate(Transaction $transaction): JsonResponse
     {
-        // attempt to charge card 
+        // attempt to charge card
         $chargeResp = $this->service->charge($this->getChargePayload($transaction));
 
         // Pin is required
@@ -75,7 +75,7 @@ class InterswitchGateway extends BaseProvider implements DcrGatewayInterface
             $errorData = $chargeResp->json('errors');
 
             if (isset($errorData[0]["code"]) && $errorData[0]["code"] === InterswitchConstants::REQUIRE_PIN_ERROR_CODE) {
-                
+
                 return $this->transactionRequiresPin($transaction, $errorData[0]["message"] ?? "Kindly enter the OTP sent");
             }
 
@@ -98,7 +98,7 @@ class InterswitchGateway extends BaseProvider implements DcrGatewayInterface
             return $this->transactionRequiresOtp($transaction, $chargeResp);
         }
 
-        // Transacton requires 3DS 
+        // Transaction requires 3DS
         if ($chargeResp->responseCode === InterswitchConstants::SECURE_3DS) {
 
             return $this->transactionRequires3ds($transaction, $chargeResp);
@@ -197,7 +197,7 @@ class InterswitchGateway extends BaseProvider implements DcrGatewayInterface
     /**
      * Verifies 3DS transaction
      * @param \App\Models\Transaction $transaction
-     * 
+     *
      * @return \Illuminate\Http\JsonResponse
      */
     public function redirectAuth(Transaction $transaction): JsonResponse
@@ -361,14 +361,14 @@ class InterswitchGateway extends BaseProvider implements DcrGatewayInterface
         $sarepayEmail = config("gateman.payment_email");
 
         $devInfo = json_decode($transaction->device_information);
-        
+
         return [
             "customerId"         => $sarepayEmail,
             "amount"             => $transaction->amount,
             "transactionRef"     => $transaction->reference,
             "currency"           => CurrencyType::NIGERIA,
             "authData"           => $this->generateAuthData($transaction),
-            "callbackUrl"        => sprintf("%s/api/redirect-auth/callback", config('gateman.public_gateway')),
+            "callbackUrl"        => $transaction->callback_url ?? sprintf("%s/api/redirect-auth/callback", config('gateman.public_gateway')),
             "deviceInformation"  => [
                 "httpBrowserLanguage"          => $devInfo->http_browser_language,
                 "httpBrowserJavaEnabled"       => $devInfo->http_browser_java_enabled,
