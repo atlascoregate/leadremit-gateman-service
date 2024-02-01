@@ -38,7 +38,9 @@ class InterswitchService
 
         try {
 
-            $authTokenResp = Http::withHeaders([
+            $authTokenResp = Http::withOptions([
+                'verify' => false,
+            ])->withHeaders([
                 'Authorization' => sprintf("Basic %s", $authorization)
             ])
                 ->baseUrl($token_base_url)
@@ -68,15 +70,12 @@ class InterswitchService
             ])
                 ->withToken($accessToken)
                 ->baseUrl($base_url);
-
-            
         } catch (ConnectionException $th) {
 
             Log::error(sprintf("[INTERSWITCH]::Unable to establish connection for token generation"));
 
             __error(ErrorMessage::PROCESSING_ERROR, 500);
         }
-
     }
 
     /**

@@ -16,6 +16,7 @@ class InitiateCardRequest extends FormRequest
         return true;
     }
 
+
     /**
      * Prepare the data for validation.
      */
@@ -23,7 +24,7 @@ class InitiateCardRequest extends FormRequest
     {
         $this->merge([
             'metadata'           => json_encode($this->metadata),
-            'device_information' => json_encode($this->device_information)
+            'device_information' => $this->device_information
         ]);
     }
 
@@ -45,7 +46,8 @@ class InitiateCardRequest extends FormRequest
             'metadata'           => ['nullable', 'json'],
             'narration'          => ['nullable', 'string'],
             'device_information' => ['required', 'json'],
-            'merchant_customer'  => ['sometimes', 'string']
+            'merchant_customer'  => ['nullable', 'string'],
+            'callback_url'       => ['nullable', 'url']
         ];
     }
 

@@ -20,7 +20,7 @@ class ChannelSeeder extends Seeder
         Channel::truncate();
 
         $channelsArray = [
-            
+
             // Banks
             [
                 "name"        => DcrProvider::GTB,
@@ -41,7 +41,7 @@ class ChannelSeeder extends Seeder
                 "is_default"  => false
             ],
 
-            // Generic 
+            // Generic
             [
                 "name"        => DcrProvider::PAYSTACK,
                 "currency"    => CurrencyType::NIGERIA,

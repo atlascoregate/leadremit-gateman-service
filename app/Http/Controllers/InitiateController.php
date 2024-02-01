@@ -33,10 +33,10 @@ class InitiateController extends Controller
     }
 
     /**
-     * Charge a card 
-     * 
+     * Charge a card
+     *
      * @param App\Http\Requests\InitiateCardRequest $request
-     * 
+     *
      * @return Illuminate\Http\JsonResponse
      */
     public function __invoke(InitiateCardRequest $request): JsonResponse
@@ -71,10 +71,10 @@ class InitiateController extends Controller
 
     /**
      * Save the transaction information
-     * 
+     *
      * @param array $cardInfo
      * @param string $providerName
-     * 
+     *
      * @return App\Models\Transaction;
      */
     private function saveTransaction(array $cardInfo, string $providerName, string $ref, bool $requireDeviceInformation): Transaction
@@ -108,7 +108,8 @@ class InitiateController extends Controller
             'card_type'          => $cardInfo['card_type'],
             'card_country_code'  => $cardInfo['card_country_code'],
             'local_metadata'     => json_encode($encryptedData),
-            'device_information' => $requireDeviceInformation ?  $request->device_information : null,
+            'device_information' => $requireDeviceInformation ? $request->device_information : null, // Interswitch only
+            "callback_url"       => $requireDeviceInformation ? $request->callback_url : null, // Interswitch only
             'environment'        => currentEnvironment()
         ]);
     }
