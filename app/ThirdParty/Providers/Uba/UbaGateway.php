@@ -27,10 +27,10 @@ class UbaGateway extends BaseProvider implements DcrGatewayInterface
     protected UbaService $service;
 
     /**
-     * The MCC code is used by banks and financial institutions to monitor 
-     * and analyze the types of transactions that their customers are making, 
+     * The MCC code is used by banks and financial institutions to monitor
+     * and analyze the types of transactions that their customers are making,
      * as well as to track fraud and other suspicious activities.
-     * @var String 
+     * @var String
      */
     protected $merchant_category_code = "5133";
 
@@ -68,7 +68,7 @@ class UbaGateway extends BaseProvider implements DcrGatewayInterface
 
     /**
      * Initiates a new transaction process
-     * 
+     *
      * @param \App\Models\Transaction $transaction
      * @return \Illuminate\Http\JsonResponse
      */
@@ -102,7 +102,7 @@ class UbaGateway extends BaseProvider implements DcrGatewayInterface
     }
     /**
      * Initiates a new transaction process
-     * 
+     *
      * @param \App\Models\Transaction $transaction
      * @return \Illuminate\Http\JsonResponse
      */
@@ -232,7 +232,8 @@ class UbaGateway extends BaseProvider implements DcrGatewayInterface
             "local_metadata"  => null,
             "status"          => TransactionStatus::SUCCESS,
             "gateway_message" => $httpRespData->response->response_message ?? null,
-            "expecting"       => null
+            "expecting"       => null,
+            "retrieval_reference_number" => $httpRespData->response->retrieval_reference_number
         ]);
 
         event(new TransactionUpdateEvent($transaction));

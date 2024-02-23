@@ -98,9 +98,9 @@ class TransactionRoutingTest extends TestCase
 
         $handlerInstance = $resolved->getResolvedClassInstance();
 
-        $this->assertInstanceOf("App\ThirdParty\Providers\Paystack\PaystackGateway", $handlerInstance);
+        $this->assertInstanceOf("App\ThirdParty\Providers\Interswitch\InterswitchGateway", $handlerInstance);
 
-        assertEquals($handlerInstance->getProviderName(), DcrProvider::PAYSTACK);
+        assertEquals($handlerInstance->getProviderName(), DcrProvider::INTERSWITCH);
 
         Config::set('gateman.api_instance', 'production');
     }

@@ -73,7 +73,8 @@ services:
             timeout: 5s
 networks:
     sail:
-        name: sare-network
+        name: "sare-network"
+        external: true
 volumes:
     sail-pgsql:
         driver: local

@@ -284,7 +284,9 @@ class InterswitchGateway extends BaseProvider implements DcrGatewayInterface
             "local_metadata"  => null,
             "status"          => TransactionStatus::SUCCESS,
             "gateway_message" => $httpResp->message ?? null,
-            "expecting"       => null
+            "expecting"       => null,
+            "retrieval_reference_number" => $httpResp->retrievalReferenceNumber ?? null,
+            "stan" => $httpResp->stan ?? null
         ]);
 
         event(new TransactionUpdateEvent($transaction));
