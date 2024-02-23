@@ -31,7 +31,6 @@ class UbaTest extends TestCase
 
     protected $amount = "500";
 
-
     protected $resolved_card = [
         "country" => "NIGERIA",
         "country-code" => "NG",
@@ -297,7 +296,7 @@ class UbaTest extends TestCase
                     "response_code"              => "00",
                     "response_message"           => "Approved",
                     "reference"                  => $merchant_reference,
-                    "retrieval_reference_number" => "UNAVAILABLE.",
+                    "retrieval_reference_number" => "000351678373",
                     "transaction_number"         => $provider_identifier,
                     "amount"                     => $this->amount * 100,
                     "metadata"                   => [
@@ -339,7 +338,9 @@ class UbaTest extends TestCase
                     ],
                     "refund" => [],
                     "metadata" => [],
-                    "environment" => "live"
+                    "environment" => "live",
+                    "retrieval_reference_number" => "000351678373",
+                    "stan" => null
                 ]
             ]);
 

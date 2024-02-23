@@ -39,7 +39,7 @@ abstract class TestCase extends BaseTestCase
             "expiry_month"  => "05",
             "expiry_year"   => "30",
             "metadata"      => [],
-            "device_information" => $this->deviceInformation
+            "device_information" => json_encode($this->deviceInformation)
         ];
     }
 }

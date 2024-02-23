@@ -40,6 +40,8 @@ class TransactionResource extends JsonResource
             'refund'   => [],
             'metadata'    => (object) json_decode($this->metadata),
             'environment' => currentEnvironment(),
+            'retrieval_reference_number' => $this->retrieval_reference_number,
+            'stan' => $this->stan,
             'created'     => $this->created_at,
         ];
     }

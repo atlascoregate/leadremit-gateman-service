@@ -266,7 +266,7 @@ class GtbTest extends TestCase
             'dcr-java.gtb-encryption-1:8080/uniswitch/decrypt' => Http::response([
                 "message" => json_encode([
                     "terminalid"      => "30570001",
-                    "transactionid"   => "000000000001",
+                    "transactionid"   => "000351678373",
                     "merchantid"      => "307500000000001",
                     "merchantname"    => "Test Merchant",
                     "pan"             => $this->pan,
@@ -308,7 +308,9 @@ class GtbTest extends TestCase
                     ],
                     "refund" => [],
                     "metadata" => [],
-                    "environment" => "live"
+                    "environment" => "live",
+                    "retrieval_reference_number" => "000351678373",
+                    "stan" => "000351"
                 ]
             ]);
 

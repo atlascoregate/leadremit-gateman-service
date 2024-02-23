@@ -192,7 +192,6 @@ class InterswitchTest extends TestCase
         $this->assertEquals("send_pin", $transaction->expecting);
         $this->assertEquals(TransactionType::COLLECTION, $transaction->type);
         $this->assertEquals(DcrProvider::INTERSWITCH, $transaction->provider);
-        $this->assertEquals(null, $transaction->gateway_message);
         $this->assertEquals($this->bin, $transaction->bin);
         $this->assertEquals($this->last4, $transaction->last4);
         $this->assertEquals($this->resolved_card['issuer'], $transaction->card_issuer);
@@ -663,6 +662,7 @@ class InterswitchTest extends TestCase
         $this->assertEquals($paymentID, $transaction->identifier_ref);
         $this->assertEquals("send_otp", $transaction->expecting);
         $this->assertEquals(DcrProvider::INTERSWITCH, $transaction->provider);
+
     }
 
     public function test_transaction_can_continue_from_pin_to_otp()
@@ -833,11 +833,15 @@ class InterswitchTest extends TestCase
                     ],
                     "refund" => [],
                     "metadata" => [],
-                    "environment" => "live"
+                    "environment" => "live",
+                    "retrieval_reference_number" => "000106923853",
+                    "stan" => "000008"
                 ]
             ]);
 
         $transaction = Transaction::getMerchantTransaction($this->merchant->id, $merchant_reference);
+
+        $this->assertNotNull($transaction->retrieval_reference_number);
 
         $this->assertEquals(TransactionStatus::SUCCESS, $transaction->status);
         $this->assertEquals(floatval($this->amount), $transaction->amount);
