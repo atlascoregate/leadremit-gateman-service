@@ -25,7 +25,7 @@ class BaseTest extends TestCase
     public function test_merchant_reference_is_unique()
     {
 
-        $merchant_reference  = $this->genUniqRef();;
+        $merchant_reference  = $this->genUniqRef();
         $amount_base         = 1000;
 
         Transaction::factory()->create([
@@ -45,7 +45,9 @@ class BaseTest extends TestCase
             "metadata"      => [
                 "hello"     => "world"
             ],
-            "device_information" => [],
+            "device_information" => json_encode([
+                "hello" => "world"
+            ]),
         ];
 
         $response = $this->postJson('/api/initiate', $payload, $this->headers);
@@ -71,7 +73,7 @@ class BaseTest extends TestCase
                 "hello"     => "world"
             ],
             "device_information" => [],
-            "currency"      => "NGN" 
+            "currency"      => "NGN"
         ];
 
         $payload_mappings = [
@@ -100,7 +102,7 @@ class BaseTest extends TestCase
             "expiry_year" => [
                 ["", "The expiry year field is required."]
             ],
-         
+
         ];
 
         foreach ($payload_mappings as $key => $value) {

@@ -84,7 +84,7 @@ class GtbGateway extends BaseProvider  implements DcrGatewayInterface
 
     /**
      * Initiates transaction with provider
-     * 
+     *
      * @param \App\Models\Transaction $transaction
      * @return \Illuminate\Http\JsonResponse
      */
@@ -123,7 +123,7 @@ class GtbGateway extends BaseProvider  implements DcrGatewayInterface
 
     /**
      * Validates submitted OTP (charge)
-     * 
+     *
      * @param \App\Models\Transaction $transaction
      * @return \Illuminate\Http\JsonResponse
      */
@@ -150,7 +150,7 @@ class GtbGateway extends BaseProvider  implements DcrGatewayInterface
             return $this->transactionHasFailed($transaction, $decryptedData);
         }
 
-        // Transaction is sucessful
+        // Transaction is successful
         if (in_array($decryptedData->responsecode, GtbConstants::SUCCESSFUL)) {
 
             return $this->transactionIsSuccessful($transaction, $decryptedData);
@@ -264,7 +264,9 @@ class GtbGateway extends BaseProvider  implements DcrGatewayInterface
             "local_metadata"  => null,
             "status"          => TransactionStatus::SUCCESS,
             "gateway_message" => $httpResp->responsemessage ?? null,
-            "expecting"       => null
+            "expecting"       => null,
+            "retrieval_reference_number" => $httpResp->transactionid ?? null,
+            "stan" => $this->extractStan($httpResp->transactionid)
         ]);
 
         event(new TransactionUpdateEvent($transaction));
@@ -322,5 +324,15 @@ class GtbGateway extends BaseProvider  implements DcrGatewayInterface
             'reference' => $transaction->merchant_reference,
             'status'    => ResponseStatus::FAILED
         ]));
+    }
+
+    private function extractStan(string $transactionid)
+    {
+        try {
+            return substr($transactionid, 0, 6);
+        } catch(\Throwable $ex) {
+            report($ex);
+            return null;
+        }
     }
 }
