@@ -285,7 +285,7 @@ class PaystackGateway  extends BaseProvider implements DcrGatewayInterface
             'reference'    => $this->transaction->merchant_reference,
             'status'       => ResponseStatus::SECURE_3DS,
             'require_auth' => [
-                "url" => $this->requestResponse->data->url,
+                "url" => $this->requestResponse->data->url."&whitelabel=1",
             ]
         ]));
     }
