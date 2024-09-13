@@ -363,7 +363,7 @@ class PaystackGateway  extends BaseProvider implements DcrGatewayInterface
     private function getChargePayload(): array
     {
         $request        = request();
-        $gateman_config = config("gateman.payment_email");
+        $gateman_config = $request->email ?? "hello+".$this->generateRandomNumber()."@sarepay.com";
 
         return [
             "email"        => $gateman_config,
@@ -377,5 +377,9 @@ class PaystackGateway  extends BaseProvider implements DcrGatewayInterface
             ],
 
         ];
+    }
+
+    private function generateRandomNumber($min = 1, $max = 100000000) {
+        return random_int($min, $max);
     }
 }
