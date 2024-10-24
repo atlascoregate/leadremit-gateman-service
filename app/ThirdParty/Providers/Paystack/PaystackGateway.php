@@ -66,7 +66,7 @@ class PaystackGateway  extends BaseProvider implements DcrGatewayInterface
     }
 
     /**
-     * Get request message 
+     * Get request message
      * @return string
      */
     public function getResponseMessage(): string
@@ -78,7 +78,7 @@ class PaystackGateway  extends BaseProvider implements DcrGatewayInterface
 
     /**
      * Initiates a new transaction process
-     * 
+     *
      * @param \App\Models\Transaction $transaction
      * @return \Illuminate\Http\JsonResponse
      */
@@ -101,7 +101,7 @@ class PaystackGateway  extends BaseProvider implements DcrGatewayInterface
 
     /**
      * Submit pin
-     * 
+     *
      * @param \App\Models\Transaction $transaction
      * @return \Illuminate\Http\JsonResponse
      */
@@ -128,7 +128,7 @@ class PaystackGateway  extends BaseProvider implements DcrGatewayInterface
 
     /**
      * Submit OTP
-     * 
+     *
      * @param \App\Models\Transaction $transaction
      * @param string $otp
      * @return \Illuminate\Http\JsonResponse
@@ -158,7 +158,7 @@ class PaystackGateway  extends BaseProvider implements DcrGatewayInterface
 
     /**
      * Verify redirect auth
-     * 
+     *
      * @param \App\Models\Transaction $transaction
      * @return \Illuminate\Http\JsonResponse
      */
@@ -191,7 +191,7 @@ class PaystackGateway  extends BaseProvider implements DcrGatewayInterface
             PaystackConstants::FAILED  => $this->transactionHasFailed(),
             default => $this->unrecorgnizedStatus()
         };
-        
+
     }
 
     private function unrecorgnizedStatus() {
@@ -203,7 +203,7 @@ class PaystackGateway  extends BaseProvider implements DcrGatewayInterface
     /**
      * @return \Illuminate\Http\JsonResponse
      */
-    private function transactionHasFailed(): JsonResponse
+    private function transactionHasFailed($reason = null): JsonResponse
     {
         Log::debug(sprintf("[%s]::Transaction with UUID %s has failed.", $this->transaction->provider, $this->transaction->uuid));
 
@@ -217,10 +217,17 @@ class PaystackGateway  extends BaseProvider implements DcrGatewayInterface
 
         event(new TransactionUpdateEvent($this->transaction));
 
+        if ($reason == null) {
+            $verifyResponse = $this->service->verify($this->transaction->reference);
+            $resp = json_decode($verifyResponse->body());
+            $reason = $resp->data->gateway_response;
+        }
+
         return $this->ok(ResponseMessage::CHARGE_ATTEMPT, new ChargeResponseResource((object)[
             'reference' => $this->transaction->merchant_reference,
             'status'    => ResponseStatus::FAILED,
-            'message'   => $errorMessage
+            'message'   => $errorMessage,
+            "failure_reason" => $reason ?? ""
         ]));
     }
 
@@ -332,13 +339,13 @@ class PaystackGateway  extends BaseProvider implements DcrGatewayInterface
         }
 
 
-        // wait for 10 secs 
+        // wait for 10 secs
         sleep(10);
 
         $this->isPendingState = true;
 
         $queryChargeResp = $this->service->query($this->transaction->reference);
-   
+
         $this->requestResponse = json_decode($queryChargeResp->body());
 
         // Handle failed charge attempt
@@ -357,7 +364,7 @@ class PaystackGateway  extends BaseProvider implements DcrGatewayInterface
 
     /**
      * Gets charge payload
-     * 
+     *
      * @return array
      */
     private function getChargePayload(): array
