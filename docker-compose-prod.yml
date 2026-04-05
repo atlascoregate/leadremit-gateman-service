@@ -1,0 +1,22 @@
+services:
+  wasapay-gateman-service:
+    container_name: wasapay-gateman-service
+    build:
+      context: .
+      dockerfile: ./Dockerfile
+      network: host        # ← fixes the apt-get network issue during build
+    restart: always
+    ports:
+      - '8017:80'
+    volumes:
+      - ./:/var/www/html
+      - wasapay-gateman-vendor:/var/www/html/vendor   # ← must reference a named volume
+
+networks:
+  default:
+    name: gateman-network
+    external: false
+
+volumes:
+  wasapay-gateman-vendor:
+    driver: local

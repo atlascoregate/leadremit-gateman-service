@@ -1,33 +1,57 @@
-FROM php:8.2-fpm-alpine
+FROM php:8.2-apache
 
-WORKDIR /var/www
+COPY /apache/default.conf /etc/apache2/sites-enabled/000-default.conf
 
-ADD https://github.com/mlocati/docker-php-extension-installer/releases/latest/download/install-php-extensions /usr/local/bin/
+# Force apt to use HTTPS to bypass port 80 blocking
+RUN echo "deb https://deb.debian.org/debian trixie main" > /etc/apt/sources.list && \
+    echo "deb https://deb.debian.org/debian trixie-updates main" >> /etc/apt/sources.list && \
+    echo "deb https://deb.debian.org/debian-security trixie-security main" >> /etc/apt/sources.list
 
-RUN set -xe \
-    && apk --update add --no-cache nginx \
-    && apk add --no-cache supervisor \
-    && apk add --no-cache curl \
-    && curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer \
-    && chmod +x /usr/local/bin/install-php-extensions \
-    && sync \
-    && install-php-extensions pdo_mysql zip exif pcntl sockets memcached
+RUN apt-get update && apt-get install -y \
+    curl \
+    libpng-dev \
+    libonig-dev \
+    libxml2-dev \
+    zlib1g-dev \
+    libzip-dev \
+    nano \
+    gcc \
+    git \
+    make \
+    autoconf \
+    libprotobuf-dev \
+    protobuf-compiler \
+    zip \
+    unzip \
+    ca-certificates \
+    gnupg \
+    && rm -rf /var/lib/apt/lists/*
 
-# RUN usermod -u 1000 www-data && groupmod -g 1000 www-data
+# Install Node.js 18 (moved AFTER apt-get so ca-certificates is available)
+RUN curl -fsSL https://deb.nodesource.com/setup_18.x | bash - && \
+    apt-get install -y nodejs && \
+    rm -rf /var/lib/apt/lists/*
 
-COPY --chown=www-data:www-data . /var/www
+# PHP extensions
+RUN docker-php-ext-install pdo_mysql mbstring exif pcntl bcmath gd zip
+RUN docker-php-ext-enable pdo_mysql
 
-RUN set -xe \
-    && cp docker/nginx.conf /etc/nginx/http.d/default.conf \
-    && cp docker/supervisor.conf /etc/supervisord.conf \
-    && cp docker/php.ini /usr/local/etc/php/conf.d/app.ini \
-    && cp run.sh /usr/bin/run.sh \
-    && chown -R www-data:www-data storage \
-    && chmod -R g+rw storage \
-    && composer install \
-    && chmod a+x /usr/bin/run.sh 
+RUN a2enmod rewrite
 
-# RUN chown -R www-data:www-data /var/www
+RUN sed -i '/<Directory \/var\/www\/>/,/<\/Directory>/ s/AllowOverride None/AllowOverride All/' /etc/apache2/apache2.conf
 
-EXPOSE 80
-ENTRYPOINT ["sh", "/usr/bin/run.sh"]
+# Install Composer
+RUN curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
+
+WORKDIR /var/www/html
+
+COPY / ./
+
+RUN chown -R www-data:www-data /var/www && \
+    chmod 755 /var/www && \
+    chown -R www-data:www-data storage bootstrap/cache && \
+    chmod -R 775 storage bootstrap/cache
+
+RUN composer install --no-dev --no-interaction --optimize-autoloader
+
+RUN npm install && npm run build

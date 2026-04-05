@@ -1,82 +1,41 @@
-version: '3'
 services:
-    laravel.dcr:
-        build:
-            context: ./vendor/laravel/sail/runtimes/8.2
-            dockerfile: Dockerfile
-            args:
-                WWWGROUP: '${WWWGROUP}'
-        image: sail-8.2/app
-        extra_hosts:
-            - 'host.docker.internal:host-gateway'
-        ports:
-            - '${APP_PORT:-80}:80'
-        environment:
-            WWWUSER: '${WWWUSER}'
-            LARAVEL_SAIL: 1
-            XDEBUG_MODE: '${SAIL_XDEBUG_MODE:-off}'
-            XDEBUG_CONFIG: '${SAIL_XDEBUG_CONFIG:-client_host=host.docker.internal}'
-        volumes:
-            - '.:/var/www/html'
-        networks:
-            - sail
-        depends_on:
-            - pgsql
+  wasapay-gateman-service:
+    container_name: wasapay-gateman-service
+    build:
+      context: .
+      dockerfile: ./Dockerfile
+      network: host        # ← fixes the apt-get network issue during build
+    restart: always
+    ports:
+      - '8017:80'
+    volumes:
+      - ./:/var/www/html
+      - wasapay-gateman-vendor:/var/www/html/vendor   # ← must reference a named volume
+    depends_on:
+      - db
 
-    java.gtb-encryption:
-        image: 'majiri/gtb_java_encryption'
-        ports:
-            - '${GTB_JAVA_PORT:-8080}:8080'
-        networks:
-            - sail
-    pgsql:
-        image: 'postgres:15'
-        ports:
-            - '${FORWARD_DB_PORT:-5432}:5432'
-        environment:
-            PGPASSWORD: '${DB_PASSWORD:-secret}'
-            POSTGRES_DB: '${DB_DATABASE}'
-            POSTGRES_USER: '${DB_USERNAME}'
-            POSTGRES_PASSWORD: '${DB_PASSWORD:-secret}'
-        volumes:
-            - 'sail-pgsql:/var/lib/postgresql/data'
-            - './vendor/laravel/sail/database/pgsql/create-testing-database.sql:/docker-entrypoint-initdb.d/10-create-testing-database.sql'
-        networks:
-            - sail
-        healthcheck:
-            test:
-                - CMD
-                - pg_isready
-                - '-q'
-                - '-d'
-                - '${DB_DATABASE}'
-                - '-U'
-                - '${DB_USERNAME}'
-            retries: 3
-            timeout: 5s
+  db:
+    image: 'mysql/mysql-server:8.0'
+    container_name: wasapay-gateman-service-mysqldb
+    ports:
+      - '3313:3306'
+    environment:
+      MYSQL_ROOT_PASSWORD: 'password'
+      MYSQL_ROOT_HOST: '%'
+      MYSQL_DATABASE: 'gateman-service-db'
+      MYSQL_USER: 'gateman'
+      MYSQL_PASSWORD: 'password'
+      MYSQL_ALLOW_EMPTY_PASSWORD: 1
+    volumes:
+      - 'wasapay-gateman-service-mysql:/var/lib/mysql'
 
-    redis:
-        image: 'redis:alpine'
-        container_name: 'redis'
-        ports:
-            - '${FORWARD_REDIS_PORT:-6379}:6379'
-        volumes:
-            - 'sail-redis:/data'
-        networks:
-            - sail
-        healthcheck:
-            test:
-                - CMD
-                - redis-cli
-                - ping
-            retries: 3
-            timeout: 5s
 networks:
-    sail:
-        name: "sare-network"
-        external: true
+  default:
+    name: gateman-network
+    external: false
+
 volumes:
-    sail-pgsql:
-        driver: local
-    sail-redis:
-        driver: local
+  wasapay-gateman-service-mysql:
+    driver: local
+  wasapay-gateman-vendor:
+    driver: local

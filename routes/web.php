@@ -14,6 +14,6 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::any('/', function () {
-    return response('UNISWITCH DIRECT CARD ROUTING API SERVICE V1', 200)
+    return response('WASAPAY DIRECT CARD ROUTING API SERVICE V1', 200)
         ->header('Content-Type', 'text/plain');
 });
