@@ -1,4 +1,9 @@
 services:
+  wasapay-gateman-service-redis:
+    container_name: wasapay-gateman-service-redis
+    image: redis:latest
+    ports:
+      - "63102:6383"
   wasapay-gateman-service:
     container_name: wasapay-gateman-service
     build:
@@ -13,6 +18,7 @@ services:
       - wasapay-gateman-vendor:/var/www/html/vendor   # ← must reference a named volume
     depends_on:
       - db
+      - wasapay-gateman-service-redis
 
   db:
     image: 'mysql/mysql-server:8.0'

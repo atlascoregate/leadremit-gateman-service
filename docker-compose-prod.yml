@@ -1,4 +1,9 @@
 services:
+  wasapay-gateman-service-redis:
+    container_name: wasapay-gateman-service-redis
+    image: redis:latest
+    ports:
+      - "63102:6383"
   wasapay-gateman-service:
     container_name: wasapay-gateman-service
     build:
@@ -11,6 +16,8 @@ services:
     volumes:
       - ./:/var/www/html
       - wasapay-gateman-vendor:/var/www/html/vendor   # ← must reference a named volume
+    depends_on:
+      - wasapay-gateman-service-redis
 
 networks:
   default:
